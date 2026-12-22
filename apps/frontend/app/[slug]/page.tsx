@@ -430,7 +430,7 @@ export default function DonatePage({ params }: { params: Promise<{ slug: string 
     const rankRows = donorRank.slice(0, 10);
     const secondaryRankRows = rankRows.slice(1, 10);
     const emptyRankRows = Math.max(0, 9 - secondaryRankRows.length);
-    const creatorDescription = isBunny ? DEFAULT_CREATOR_DESCRIPTION : fixedCreatorDescription(page.theme?.description);
+    const creatorDescription = (page.slug === "bunniesch" && page.theme?.mobileBackgroundColor?.toUpperCase() === "#7D9CEDE6") ? DEFAULT_CREATOR_DESCRIPTION : fixedCreatorDescription(page.theme?.description);
     const landingStyle = donationLandingStyle(page);
     return (
       <main
@@ -600,7 +600,7 @@ export default function DonatePage({ params }: { params: Promise<{ slug: string 
     const sharedTop = sharedRankRows[0];
     const sharedSecondaryRows = sharedRankRows.slice(1, 10);
     const sharedEmptyRows = Math.max(0, 9 - sharedSecondaryRows.length);
-    const creatorDescription = isBunny ? DEFAULT_CREATOR_DESCRIPTION : fixedCreatorDescription(page.theme?.description);
+    const creatorDescription = (page.slug === "bunniesch" && page.theme?.mobileBackgroundColor?.toUpperCase() === "#7D9CEDE6") ? DEFAULT_CREATOR_DESCRIPTION : fixedCreatorDescription(page.theme?.description);
     const summaryAmount = amountNumber || qr?.amount || 0;
     const formattedSummaryAmount = summaryAmount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const landingStyle = donationLandingStyle(page);
