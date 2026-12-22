@@ -7,7 +7,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     env:
       NEXT_PUBLIC_API_URL: http://localhost:4000/api
       NEXT_PUBLIC_SOCKET_URL: http://localhost:4000
@@ -23,3 +23,17 @@ jobs:
       - run: npm run build -w packages/types
       - run: npm run build -w apps/backend
       - run: npm run build -w apps/frontend
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install --with-deps chromium
+      - name: Mock donation flow on desktop and mobile
+        run: |
+          npm run start -w apps/frontend > qa-next.log 2>&1 &
+          for i in {1..45}; do curl -fsS http://localhost:3000/ >/dev/null && break; sleep 2; done
+          node scripts/test-bunniesch-tip.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bunniesch-tip-preview
+          path: |
+            qa-screenshots/
+            qa-next.log
