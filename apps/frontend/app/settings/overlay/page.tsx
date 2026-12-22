@@ -522,9 +522,9 @@ export default function OverlaySettingsPage() {
       if (data.provider === "streamlabs") {
         setNotice("ส่ง Alert ทดสอบไปยัง Streamlabs แล้ว");
       } else if (data.fallbackReason) {
-        setNotice("ส่งทดสอบ Overlay ของ TipHouse แล้ว");
+        setNotice("ส่งทดสอบ Overlay ของ BunniesCH Tip แล้ว");
       } else {
-        setNotice("ส่งทดสอบ Overlay ของ TipHouse แล้ว");
+        setNotice("ส่งทดสอบ Overlay ของ BunniesCH Tip แล้ว");
       }
     } catch (cause) {
       const message = (cause as { response?: { data?: { message?: string | string[] } }; message?: string })?.response?.data?.message;

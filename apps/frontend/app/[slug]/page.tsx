@@ -3,6 +3,8 @@
 import { type CSSProperties, FormEvent, use, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { api } from "@/lib/api";
+import axios from "axios";
+import Link from "next/link";
 
 type PageData = {
   slug: string;
@@ -46,19 +48,22 @@ const quickAmounts = [20, 50, 100, 300];
 const previewExpiredQr = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='256' height='256' viewBox='0 0 256 256'%3E%3Crect width='256' height='256' fill='white'/%3E%3Crect x='24' y='24' width='56' height='56' fill='black'/%3E%3Crect x='36' y='36' width='32' height='32' fill='white'/%3E%3Crect x='176' y='24' width='56' height='56' fill='black'/%3E%3Crect x='188' y='36' width='32' height='32' fill='white'/%3E%3Crect x='24' y='176' width='56' height='56' fill='black'/%3E%3Crect x='36' y='188' width='32' height='32' fill='white'/%3E%3Cpath d='M104 28h16v16h-16zm32 0h16v32h-16zm-32 40h48v16h-48zm72 36h32v16h-32zm-72 24h16v48h-16zm32 0h56v16h-56zm72 24h24v40h-24zm-72 32h56v16h-56zm-32 24h16v24h-16zm32 8h72v16h-72z' fill='black'/%3E%3C/svg%3E";
 const MIN_DONATION_AMOUNT = 20;
 const MAX_DONOR_NAME_LENGTH = 20;
-const DEFAULT_DONOR_NAME = "แพนด้าที่ผ่านทางมา";
+const DEFAULT_DONOR_NAME = "กระต่ายที่ผ่านทางมา";
 const DONOR_EMAIL_STORAGE_KEY = "tiphouse_donor_email";
-const DEFAULT_DONATION_BACKGROUND = "#7D9CEDE6";
-const DEFAULT_CREATOR_DESCRIPTION = "อยากให้ทุกคนเอ็นดูแพนด้าน่ารักคนนี้มากๆเลยนะคะ เราจะพยายามต่อไปด้วยกัน อยากเป็นเพื่อนกับคนขี้เหงาและคนชอบนอนดึกน้า~~";
+const DEFAULT_DONATION_BACKGROUND = "#e7f2fa";
+const CAFE_BACKGROUND = "/assets/bunnys-cafe.webp";
+const PAGE_LOAD_MAX_ATTEMPTS = 4;
+const PAGE_LOAD_RETRY_DELAY_MS = 5000;
+const DEFAULT_CREATOR_DESCRIPTION = "ยินดีต้อนรับสู่ Bunny’s Cafe ♡ ขอบคุณที่มาหากระต่ายและเป็นกำลังใจให้กันนะ";
 const extraBannedWords = ["ไอ้โง่", "ไอ้ควาย", "ไอ้เหี้ย", "ไอ้ดำ", "ไอ้เตี้ย", "อีโง่", "อีควาย", "อีเหี้ย", "โง่", "ควาย", "เหี้ย", "สัส", "สัตว์"];
 const rudePrefixPattern = /(ไอ้|อี)(โง่|ควาย|เหี้ย|สัตว์|สัส|ดำ|เตี้ย|บ้า|เวร|ห่า|ร่าน|ตอแหล)/i;
 const bannedWords = ["เหี้ย", "ควย", "สัส", "ไอ้สัตว์", "fuck", "shit", "bitch", "asshole"];
 
 const defaultPage: PageData = {
   slug: "bunniesch",
-  displayName: "CONNESE.PLAI",
+  displayName: "BunniesCH",
   bannerUrl: null,
-  donationAccountName: "BunnieSCH Donate",
+  donationAccountName: "BunniesCH Tip",
   minAmount: 20,
   goalAmount: 5000,
   theme: {},
@@ -86,13 +91,14 @@ function fixedCreatorDescription(value?: string) {
 }
 
 function donationLandingStyle(page: PageData): DonationLandingStyle {
-  const desktopBackground = page.theme?.donationBackgroundUrl || "";
-  const mobileBackground = page.theme?.mobileBackgroundUrl || "";
-  const mobileBackgroundColor = page.theme?.mobileBackgroundColor || DEFAULT_DONATION_BACKGROUND;
+  const isBunny = page.slug === "bunniesch" && page.theme?.mobileBackgroundColor?.toUpperCase() === "#7D9CEDE6";
+  const desktopBackground = isBunny ? CAFE_BACKGROUND : (page.theme?.donationBackgroundUrl || CAFE_BACKGROUND);
+  const mobileBackground = isBunny ? CAFE_BACKGROUND : (page.theme?.mobileBackgroundUrl || CAFE_BACKGROUND);
+  const mobileBackgroundColor = isBunny ? DEFAULT_DONATION_BACKGROUND : (page.theme?.mobileBackgroundColor || DEFAULT_DONATION_BACKGROUND);
   return {
     backgroundColor: mobileBackgroundColor,
     backgroundImage: desktopBackground
-      ? `linear-gradient(90deg, rgba(125, 156, 237, 0.18), rgba(125, 156, 237, 0.74)), url(${desktopBackground})`
+      ? `linear-gradient(90deg, rgba(18, 42, 62, 0.28), rgba(232, 243, 249, 0.65)), url(${desktopBackground})`
       : "none",
     "--donation-mobile-bg-color": mobileBackgroundColor,
     "--donation-mobile-bg-image": mobileBackground ? `url(${mobileBackground})` : "none",
@@ -104,9 +110,12 @@ function t(thai: string, _english?: string) {
 }
 
 export default function DonatePage({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = use(params);
+  const { slug: routeSlug } = use(params);
+  const slug = routeSlug === "bunniesch-tip" ? "bunniesch" : routeSlug;
   const searchParams = useSearchParams();
   const [page, setPage] = useState<PageData | null>(null);
+  const [loadingMessage, setLoadingMessage] = useState("กำลังโหลดหน้าโดเนท...");
+  const [pageLoadKey, setPageLoadKey] = useState(0);
   const [qr, setQr] = useState<QrState | null>(null);
   const [error, setError] = useState("");
   const [paymentStatusMessage, setPaymentStatusMessage] = useState("");
@@ -124,18 +133,55 @@ export default function DonatePage({ params }: { params: Promise<{ slug: string 
     if (storedDonorName) setFormState((current) => current.anonymous ? current : { ...current, donorName: storedDonorName });
     if (storedDonorEmail) setFormState((current) => current.donorEmail ? current : { ...current, donorEmail: storedDonorEmail });
 
-    api.get(`/page/${slug}`).then((res) => {
-      setPage(res.data);
-      setError("");
-    }).catch(() => {
-      if (["127.0.0.1", "localhost"].includes(window.location.hostname)) {
-        setPage({ ...defaultPage, slug });
-        return;
-      }
-      setPage(null);
-      setError("ไม่พบหน้าโดเนทนี้ หรือ backend ยังไม่พร้อม");
+    let active = true;
+    let retryTimer: number | undefined;
+
+    const waitBeforeRetry = () => new Promise<void>((resolve) => {
+      retryTimer = window.setTimeout(resolve, PAGE_LOAD_RETRY_DELAY_MS);
     });
-  }, [slug]);
+
+    const loadPage = async () => {
+      setPage(null);
+      setError("");
+      setLoadingMessage("กำลังโหลดหน้าโดเนท...");
+
+      for (let attempt = 1; attempt <= PAGE_LOAD_MAX_ATTEMPTS; attempt += 1) {
+        try {
+          const res = await api.get(`/page/${slug}`);
+          if (!active) return;
+          setPage(res.data);
+          setError("");
+          return;
+        } catch (requestError) {
+          if (!active) return;
+
+          if (axios.isAxiosError(requestError) && requestError.response?.status === 404) {
+            setError("ไม่พบหน้าโดเนทนี้");
+            return;
+          }
+
+          if (["127.0.0.1", "localhost"].includes(window.location.hostname)) {
+            setPage({ ...defaultPage, slug });
+            return;
+          }
+
+          if (attempt < PAGE_LOAD_MAX_ATTEMPTS) {
+            setLoadingMessage("กำลังโหลด กรุณารอซักครู่");
+            await waitBeforeRetry();
+            if (!active) return;
+          }
+        }
+      }
+
+      if (active) setError("ยังเชื่อมต่อระบบไม่ได้ กรุณาลองใหม่อีกครั้ง");
+    };
+
+    void loadPage();
+    return () => {
+      active = false;
+      if (retryTimer !== undefined) window.clearTimeout(retryTimer);
+    };
+  }, [pageLoadKey, slug]);
 
   useEffect(() => {
     api.get(`/donations/rank/${slug}?period=${rankPeriod}`).then((res) => setDonorRank(res.data ?? [])).catch(() => setDonorRank([]));
@@ -160,7 +206,7 @@ export default function DonatePage({ params }: { params: Promise<{ slug: string 
       }));
       setQr({
         qrDataUrl: previewExpiredQr,
-        qrDisplayName: "TipHouse Donate",
+        qrDisplayName: "BunniesCH Tip Donate",
         transactionRef: "THCEXPIREDPREVIEW",
         paymentProvider: "STRIPE",
         amount: 100,
@@ -286,7 +332,7 @@ export default function DonatePage({ params }: { params: Promise<{ slug: string 
       }
       setQr({
         qrDataUrl,
-        qrDisplayName: data.qrDisplayName ?? page.donationAccountName ?? "TipHouse Donate",
+        qrDisplayName: data.qrDisplayName ?? page.donationAccountName ?? "BunniesCH Tip",
         transactionRef: data.transactionRef,
         paymentProvider: "STRIPE",
         amount: Number(data.amount),
@@ -331,11 +377,23 @@ export default function DonatePage({ params }: { params: Promise<{ slug: string 
     link.click();
   }
 
-  if (!page && error) return <main className="grid min-h-screen place-items-center p-6 text-center text-coral">{error}</main>;
+  if (!page && error) {
+    return (
+      <main className="grid min-h-screen place-items-center bg-ink p-6 text-center">
+        <div className="grid justify-items-center gap-4">
+          <p className="text-coral">{error}</p>
+          <button className="btn-primary" type="button" onClick={() => setPageLoadKey((current) => current + 1)}>
+            ลองใหม่
+          </button>
+        </div>
+      </main>
+    );
+  }
 
   if (!page) {
     return (
       <main className="min-h-screen bg-ink">
+        <p className="fixed inset-x-0 top-6 z-10 text-center text-sm text-white/70" role="status">{loadingMessage}</p>
         <section className="grid min-h-[45vh] content-end bg-white/5 p-6">
           <div className="mx-auto flex w-[min(1100px,100%)] items-end gap-4">
             <div className="size-20 animate-pulse rounded-2xl bg-white/10" />
@@ -372,18 +430,19 @@ export default function DonatePage({ params }: { params: Promise<{ slug: string 
     const rankRows = donorRank.slice(0, 10);
     const secondaryRankRows = rankRows.slice(1, 10);
     const emptyRankRows = Math.max(0, 9 - secondaryRankRows.length);
-    const creatorDescription = fixedCreatorDescription(page.theme?.description);
+    const creatorDescription = (page.slug === "bunniesch" && page.theme?.mobileBackgroundColor?.toUpperCase() === "#7D9CEDE6") ? DEFAULT_CREATOR_DESCRIPTION : fixedCreatorDescription(page.theme?.description);
     const landingStyle = donationLandingStyle(page);
     return (
       <main
-        className="donation-landing min-h-screen"
+        className="donation-landing bunny-cafe min-h-screen"
         style={landingStyle}
       >
         <section className="donation-hero mx-auto grid min-h-screen w-[min(1540px,100%)] items-center gap-4 px-5 py-8 lg:grid-cols-[minmax(520px,1fr)_minmax(440px,520px)_minmax(270px,320px)] lg:px-8 xl:px-10">
           <aside className="donation-creator-copy">
-            <p>สนับสนุน</p>
-            <h1>{page.displayName}</h1>
+            <p>Bunny’s Cafe</p>
+            <h1>BunniesCH Tip</h1>
             <p>{creatorDescription}</p>
+            <Link href="/login" className="bunny-owner-link">เข้าสู่ระบบสำหรับเจ้าของช่อง</Link>
           </aside>
 
           <form onSubmit={continueToSummary} className="donation-form-card grid gap-4">
@@ -437,7 +496,7 @@ export default function DonatePage({ params }: { params: Promise<{ slug: string 
                 <span className="donation-count">{formState.anonymous ? 0 : formState.donorName.length}/{MAX_DONOR_NAME_LENGTH}</span>
               </div>
               {blockedName && <p className="text-sm font-black text-coral">{t("ชื่อผู้โดเนทมีคำที่ระบบไม่อนุญาต", "Donor name contains blocked words")}</p>}
-              <button className={`hidden donation-anonymous ${formState.anonymous ? "is-active" : ""}`} type="button" aria-pressed={formState.anonymous} onClick={toggleAnonymous}>
+              <button className={`donation-anonymous ${formState.anonymous ? "is-active" : ""}`} type="button" aria-pressed={formState.anonymous} onClick={toggleAnonymous}>
                 {t("แสดงเป็น Anonymous", "Show as Anonymous")}
               </button>
             </label>
@@ -474,8 +533,7 @@ export default function DonatePage({ params }: { params: Promise<{ slug: string 
               {blockedMessage && <p className="text-sm font-black text-coral">{t("ข้อความมีคำที่ระบบไม่อนุญาต", "Message contains blocked words")}</p>}
             </label>
             <button className="donation-continue disabled:cursor-not-allowed disabled:opacity-50" type="submit" disabled={!canDonate} aria-label={t("ดำเนินการต่อ", "Continue")}>
-              <img src="/assets/continue-button.png" alt="" className="donation-continue-default h-auto w-[min(274px,100%)]" />
-              <img src="/assets/continue-button-active.png" alt="" className="donation-continue-active h-auto w-[min(274px,100%)]" />
+              <span>ส่งกำลังใจให้บันนี่ ♡</span>
             </button>
           </form>
 
@@ -542,16 +600,17 @@ export default function DonatePage({ params }: { params: Promise<{ slug: string 
     const sharedTop = sharedRankRows[0];
     const sharedSecondaryRows = sharedRankRows.slice(1, 10);
     const sharedEmptyRows = Math.max(0, 9 - sharedSecondaryRows.length);
-    const creatorDescription = fixedCreatorDescription(page.theme?.description);
+    const creatorDescription = (page.slug === "bunniesch" && page.theme?.mobileBackgroundColor?.toUpperCase() === "#7D9CEDE6") ? DEFAULT_CREATOR_DESCRIPTION : fixedCreatorDescription(page.theme?.description);
     const summaryAmount = amountNumber || qr?.amount || 0;
     const formattedSummaryAmount = summaryAmount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const landingStyle = donationLandingStyle(page);
 
     const sharedCreatorAside = (
       <aside className="donation-creator-copy text-left">
-        <p>สนับสนุน</p>
-        <h1>{page.displayName}</h1>
+        <p>Bunny’s Cafe</p>
+        <h1>BunniesCH Tip</h1>
         <p>{creatorDescription}</p>
+            <Link href="/login" className="bunny-owner-link">เข้าสู่ระบบสำหรับเจ้าของช่อง</Link>
       </aside>
     );
 
@@ -636,7 +695,7 @@ export default function DonatePage({ params }: { params: Promise<{ slug: string 
             </div>
             {qr?.qrDataUrl ? <img className="donation-qr-image" src={qr.qrDataUrl} alt="PromptPay QR" /> : <div className="donation-qr-image grid place-items-center text-sm">QR</div>}
             <p className="donation-qr-amount">{formattedSummaryAmount} THB</p>
-            <button className="donation-state-primary" type="button" onClick={downloadQr}>{t("ชำระเงิน", "Pay")}</button>
+            <button className="donation-state-primary" type="button" onClick={downloadQr}>{t("บันทึก QR ชำระเงิน", "Save payment QR")}</button>
             <button className="donation-state-back" type="button" onClick={resetFlow}>{t("ย้อนกลับ", "Back")}</button>
           </section>
         );
@@ -646,7 +705,7 @@ export default function DonatePage({ params }: { params: Promise<{ slug: string 
         return (
           <section className="donation-form-card donation-state-card">
             <h2 className="donation-state-title">{t("กำลังตรวจสอบ", "Checking")}</h2>
-            <img className="donation-state-character" src="/assets/payment-checking.png" alt="" />
+            <img className="donation-state-character" src="/assets/bunny-payment-checking.webp" alt="" />
             <p className="donation-state-copy">{t("กำลังตรวจสอบการชำระเงิน", "Checking your payment")}</p>
             <p className="donation-state-copy is-muted">{t("กรุณารอสักครู่...", "Please wait...")}</p>
             <div className="donation-state-dots" aria-hidden="true"><span /><span /><span /><span /><span /></div>
@@ -659,7 +718,7 @@ export default function DonatePage({ params }: { params: Promise<{ slug: string 
         return (
           <section className="donation-form-card donation-state-card donation-success-card">
             <h2 className="donation-state-title">{t("สำเร็จ", "Success")}</h2>
-            <img className="donation-state-character" src="/assets/payment-success.png" alt="" />
+            <img className="donation-state-character" src="/assets/bunny-payment-success.webp" alt="" />
             <p className="donation-state-copy">{t("ขอบคุณสำหรับการสนับสนุน!", "Thank you for your support!")}</p>
             <div className="donation-review-list is-compact">
               <div className="donation-review-row"><span>{t("จำนวนเงิน", "Amount")}</span><strong>{formattedSummaryAmount} THB</strong></div>
@@ -673,17 +732,17 @@ export default function DonatePage({ params }: { params: Promise<{ slug: string 
       return (
         <section className="donation-form-card donation-state-card donation-failed-card">
           <h2 className="donation-state-title">{t("ชำระเงินไม่สำเร็จ", "Payment Failed")}</h2>
-          <img className="donation-state-character is-failed" src="/assets/payment-failed.png" alt="" />
+          <img className="donation-state-character is-failed" src="/assets/bunny-payment-failed.webp" alt="" />
           <p className="donation-state-copy">{t("การชำระเงินของคุณ อาจประสบปัญหาบางอย่าง", "Your payment may have run into a problem.")}</p>
           <p className="donation-state-copy is-muted">{t("กรุณาทำรายการใหม่หรือติดต่อเจ้าหน้าที่", "Please try again or contact support.")}</p>
           <button className="donation-state-primary" type="button" onClick={resetFlow}>{t("กลับหน้าหลัก", "Back Home")}</button>
-          <a className="donation-state-primary is-blue" href="mailto:support@tiphouse.local">{t("ติดต่อเจ้าหน้าที่", "Contact Support")}</a>
+          <a className="donation-state-primary is-blue" href="https://www.twitch.tv/bunniesch" target="_blank" rel="noopener noreferrer">{t("ติดต่อเจ้าหน้าที่", "Contact Support")}</a>
         </section>
       );
     })();
 
     return (
-      <main className="donation-landing min-h-screen" style={landingStyle}>
+      <main className="donation-landing bunny-cafe min-h-screen" style={landingStyle}>
         <section className="donation-hero mx-auto grid min-h-screen w-[min(1540px,100%)] items-center gap-4 px-5 py-8 lg:grid-cols-[minmax(520px,1fr)_minmax(440px,520px)_minmax(270px,320px)] lg:px-8 xl:px-10">
           {sharedCreatorAside}
           {centerContent}

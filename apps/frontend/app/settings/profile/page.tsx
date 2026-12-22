@@ -155,7 +155,7 @@ export default function ProfileSettingsPage() {
               <label>
                 Email
                 <input className={`input mt-2 ${email && !emailValid ? "border-coral text-coral" : ""}`} name="email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} required />
-                <span className="mt-2 block text-sm text-white/60">{t("ใช้รับการติดต่อจาก TipHouse เท่านั้น", "Used only for TipHouse contact.")}</span>
+                <span className="mt-2 block text-sm text-white/60">{t("ใช้รับการติดต่อจาก BunniesCH Tip เท่านั้น", "Used only for BunniesCH Tip contact.")}</span>
                 {email && !emailValid && <span className="mt-2 block text-sm font-bold text-coral">กรุณาระบุ Email ให้ถูกต้อง เช่น name@example.com</span>}
               </label>
               <p className="rounded-xl border border-white/10 bg-white/5 p-3 text-sm text-white/65">

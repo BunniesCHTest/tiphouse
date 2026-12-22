@@ -81,7 +81,7 @@ function LoginContent() {
         <p className="font-bold text-mint">{t("เข้าสู่ระบบ Creator", "Creator Login")}</p>
         <h1 className="mt-3 text-5xl font-black">{t("เข้าสู่ระบบด้วย Streamlabs", "Sign in with Streamlabs")}</h1>
         <section className="card mt-8 grid gap-4 p-5">
-          <p className="leading-7 text-white/65">{t("TipHouse ใช้ Streamlabs Login สำหรับ Creator เท่านั้น เพื่อเชื่อม Alert Box, Tips และ Variation จากบัญชี Streamlabs ของคุณ", "TipHouse uses Streamlabs Login for creators, connecting your Alert Box, Tips, and variations from your Streamlabs account.")}</p>
+          <p className="leading-7 text-white/65">{t("BunniesCH Tip ใช้ Streamlabs Login สำหรับ Creator เท่านั้น เพื่อเชื่อม Alert Box, Tips และ Variation จากบัญชี Streamlabs ของคุณ", "BunniesCH Tip uses Streamlabs Login for creators, connecting your Alert Box, Tips, and variations from your Streamlabs account.")}</p>
           <button className="btn btn-primary disabled:cursor-wait disabled:opacity-60" type="button" onClick={streamlabsLogin} disabled={streamlabsLoading}>
             {streamlabsLoading ? t("กำลังเชื่อมต่อ...", "Connecting...") : t("Login ผ่าน Streamlabs", "Login with Streamlabs")}
           </button>

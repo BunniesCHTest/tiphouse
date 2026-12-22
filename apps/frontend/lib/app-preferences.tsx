@@ -64,7 +64,7 @@ const uiDictionary: Record<string, string> = {
   "บันทึกข้อมูล User": "Save User",
   "สร้างรหัสผ่านชั่วคราวให้หลังบันทึก": "A temporary password will be generated after saving",
   "ข้อมูลบัญชีโอนจ่าย": "Payout Account Details",
-  "ใช้รับการติดต่อจาก TipHouse เท่านั้น": "Used only for TipHouse contact",
+  "ใช้รับการติดต่อจาก BunniesCH Tip เท่านั้น": "Used only for BunniesCH Tip contact",
   "บันทึกโปรไฟล์สำเร็จ": "Profile saved successfully",
   "บันทึกโปรไฟล์": "Save Profile",
   "โหลดข้อมูลโปรไฟล์ไม่สำเร็จ": "Could not load profile",
@@ -127,9 +127,9 @@ const uiDictionary: Record<string, string> = {
   "ดูสถานะโปรไฟล์": "View Profile Status",
   "กลับหน้าแรก": "Back Home",
   "กรุณาเข้าสู่ระบบก่อน": "Please sign in first",
-  "ต้องเข้าสู่ระบบผ่าน Streamlabs ก่อนถึงจะใช้หน้าจัดการของ TipHouse ได้": "You must sign in with Streamlabs before using the TipHouse dashboard.",
+  "ต้องเข้าสู่ระบบผ่าน Streamlabs ก่อนถึงจะใช้หน้าจัดการของ BunniesCH Tip ได้": "You must sign in with Streamlabs before using the BunniesCH Tip dashboard.",
   "ไม่ใช้ระบบรีเซ็ตรหัสผ่าน": "Password reset is not used",
-  "ระบบ Creator ใช้ Streamlabs Login เท่านั้น จึงไม่ต้องใช้รหัสผ่านของ TipHouse สำหรับผู้ใช้งานทั่วไป": "Creator accounts use Streamlabs Login only, so general users do not need a TipHouse password.",
+  "ระบบ Creator ใช้ Streamlabs Login เท่านั้น จึงไม่ต้องใช้รหัสผ่านของ BunniesCH Tip สำหรับผู้ใช้งานทั่วไป": "Creator accounts use Streamlabs Login only, so general users do not need a BunniesCH Tip password.",
   "กลับไป Login ผ่าน Streamlabs": "Back to Streamlabs Login",
   "บุคคลนิรนาม": "Anonymous",
   "รายได้รวมที่ชำระสำเร็จ": "Paid revenue",
@@ -216,7 +216,7 @@ function hasThai(text: string) {
 
 export function AppPreferencesProvider({ children }: { children: ReactNode }) {
   const [language, setLanguage] = useState<AppLanguage>("th");
-  const [theme, setTheme] = useState<AppTheme>("dark");
+  const [theme, setTheme] = useState<AppTheme>("light");
 
   useEffect(() => {
     const storedLanguage = localStorage.getItem("tiphouse_language") as AppLanguage | null;

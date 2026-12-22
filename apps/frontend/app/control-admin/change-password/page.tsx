@@ -44,7 +44,7 @@ export default function AdminChangePasswordPage() {
     <AuthGate admin>
       <main className="grid min-h-screen place-items-center px-4">
         <form onSubmit={submit} className="card grid w-[min(520px,100%)] gap-4 p-6">
-          <p className="font-bold text-mint">TipHouse Admin</p>
+          <p className="font-bold text-mint">BunniesCH Tip Admin</p>
           <h1 className="text-4xl font-black">เปลี่ยนรหัสผ่าน</h1>
           <p className="text-white/65">กรุณาเปลี่ยนรหัสผ่านเริ่มต้นก่อนเข้าใช้งานครั้งแรก</p>
           <label>รหัสผ่านเก่า<input className="input mt-2" name="oldPassword" type="password" required /></label>

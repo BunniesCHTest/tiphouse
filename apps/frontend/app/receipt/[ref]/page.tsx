@@ -36,7 +36,7 @@ export default function ReceiptPage() {
   return (
     <main className="grid min-h-screen place-items-center px-4 py-10">
       <section className="card w-[min(560px,100%)] p-6">
-        <p className="font-bold text-mint">TipHouse Receipt</p>
+        <p className="font-bold text-mint">BunniesCH Tip Receipt</p>
         <h1 className="mt-3 text-4xl font-black">{t("ยืนยันการโอนเงินสำเร็จ", "Payment Confirmation")}</h1>
         {error && <p className="mt-5 text-coral">{error}</p>}
         {receipt && (

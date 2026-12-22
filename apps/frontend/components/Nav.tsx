@@ -82,13 +82,13 @@ export function Nav({ publicOnly = false }: { publicOnly?: boolean }) {
   return (
     <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-white/10 bg-ink/80 px-5 py-4 backdrop-blur">
       <Link href={loggedIn ? (approved ? "/dashboard" : "/settings/profile") : "/"} className="flex items-center gap-3 font-extrabold">
-        <span className="grid size-9 place-items-center rounded-lg bg-gradient-to-br from-mint to-coral text-ink">TH</span>
-        <span>TipHouse</span>
+        <span className="grid size-9 place-items-center rounded-lg bg-gradient-to-br from-mint to-coral text-ink">🐰</span>
+        <span>BunniesCH Tip</span>
       </Link>
       <nav className="flex flex-wrap gap-2 text-sm text-white/70">
         {showPublicMenu && <Link className="btn min-h-9 px-3 py-1" href="/">{t("หน้าแรก", "Home")}</Link>}
         {showPublicMenu && <Link className="btn min-h-9 px-3 py-1" href="/login">Login</Link>}
-        {showAppMenu && approved && <Link className="btn min-h-9 px-3 py-1" href={`/${donationSlug}`} target="_blank" rel="noopener">{t("หน้าโดเนท", "Donation Page")}</Link>}
+        {showAppMenu && approved && <Link className="btn min-h-9 px-3 py-1" href={`/${donationSlug === "bunniesch" ? "bunniesch-tip" : donationSlug}`} target="_blank" rel="noopener">{t("หน้าโดเนท", "Donation Page")}</Link>}
         {showAppMenu && approved && <Link className="btn min-h-9 px-3 py-1" href="/dashboard">Dashboard</Link>}
         {showAppMenu && <Link className="btn min-h-9 px-3 py-1" href="/settings/profile">{t("จัดการโปรไฟล์", "Profile")}</Link>}
         {showAppMenu && approved && showPayoutMenu && <Link className="btn min-h-9 px-3 py-1" href="/settings/bank">{t("ข้อมูลบัญชีโอนจ่าย", "Payout Account")}</Link>}

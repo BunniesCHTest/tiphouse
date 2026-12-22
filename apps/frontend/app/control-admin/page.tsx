@@ -462,7 +462,7 @@ export default function AdminPage() {
   async function replayAlert(row: DonationRow) {
     const { data } = await api.post(`/admin/transactions/${row.id}/replay-alert`, {}, { headers: authHeaders("admin") });
     if (!data?.ok) throw new Error(data?.reason ?? data?.message ?? "Alert delivery failed");
-    const provider = data.provider === "streamlabs" ? "Streamlabs" : "TipHouse";
+    const provider = data.provider === "streamlabs" ? "Streamlabs" : "BunniesCH Tip";
     setMessage(`ส่ง Alert ซ้ำผ่าน ${provider} แล้ว: ${row.transactionRef ?? row.id}`);
   }
 
@@ -553,7 +553,7 @@ export default function AdminPage() {
       <main className="mx-auto w-[min(1400px,calc(100%-2rem))] py-10">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h1 className="mt-3 text-5xl font-black">TipHouse Admin</h1>
+            <h1 className="mt-3 text-5xl font-black">BunniesCH Tip Admin</h1>
           </div>
           <button className="btn" type="button" onClick={logout}>Logout</button>
         </div>
