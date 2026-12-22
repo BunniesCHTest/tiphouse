@@ -91,7 +91,7 @@ function fixedCreatorDescription(value?: string) {
 }
 
 function donationLandingStyle(page: PageData): DonationLandingStyle {
-  const isBunny = page.slug === "bunniesch";
+  const isBunny = page.slug === "bunniesch" && page.theme?.mobileBackgroundColor?.toUpperCase() === "#7D9CEDE6";
   const desktopBackground = isBunny ? CAFE_BACKGROUND : (page.theme?.donationBackgroundUrl || CAFE_BACKGROUND);
   const mobileBackground = isBunny ? CAFE_BACKGROUND : (page.theme?.mobileBackgroundUrl || CAFE_BACKGROUND);
   const mobileBackgroundColor = isBunny ? DEFAULT_DONATION_BACKGROUND : (page.theme?.mobileBackgroundColor || DEFAULT_DONATION_BACKGROUND);
@@ -430,7 +430,7 @@ export default function DonatePage({ params }: { params: Promise<{ slug: string 
     const rankRows = donorRank.slice(0, 10);
     const secondaryRankRows = rankRows.slice(1, 10);
     const emptyRankRows = Math.max(0, 9 - secondaryRankRows.length);
-    const creatorDescription = page.slug === "bunniesch" ? DEFAULT_CREATOR_DESCRIPTION : fixedCreatorDescription(page.theme?.description);
+    const creatorDescription = isBunny ? DEFAULT_CREATOR_DESCRIPTION : fixedCreatorDescription(page.theme?.description);
     const landingStyle = donationLandingStyle(page);
     return (
       <main
@@ -600,7 +600,7 @@ export default function DonatePage({ params }: { params: Promise<{ slug: string 
     const sharedTop = sharedRankRows[0];
     const sharedSecondaryRows = sharedRankRows.slice(1, 10);
     const sharedEmptyRows = Math.max(0, 9 - sharedSecondaryRows.length);
-    const creatorDescription = page.slug === "bunniesch" ? DEFAULT_CREATOR_DESCRIPTION : fixedCreatorDescription(page.theme?.description);
+    const creatorDescription = isBunny ? DEFAULT_CREATOR_DESCRIPTION : fixedCreatorDescription(page.theme?.description);
     const summaryAmount = amountNumber || qr?.amount || 0;
     const formattedSummaryAmount = summaryAmount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const landingStyle = donationLandingStyle(page);
@@ -705,7 +705,7 @@ export default function DonatePage({ params }: { params: Promise<{ slug: string 
         return (
           <section className="donation-form-card donation-state-card">
             <h2 className="donation-state-title">{t("กำลังตรวจสอบ", "Checking")}</h2>
-            <img className="donation-state-character" src="/assets/payment-checking.png" alt="" />
+            <img className="donation-state-character" src="/assets/bunny-payment-checking.webp" alt="" />
             <p className="donation-state-copy">{t("กำลังตรวจสอบการชำระเงิน", "Checking your payment")}</p>
             <p className="donation-state-copy is-muted">{t("กรุณารอสักครู่...", "Please wait...")}</p>
             <div className="donation-state-dots" aria-hidden="true"><span /><span /><span /><span /><span /></div>
@@ -718,7 +718,7 @@ export default function DonatePage({ params }: { params: Promise<{ slug: string 
         return (
           <section className="donation-form-card donation-state-card donation-success-card">
             <h2 className="donation-state-title">{t("สำเร็จ", "Success")}</h2>
-            <img className="donation-state-character" src="/assets/payment-success.png" alt="" />
+            <img className="donation-state-character" src="/assets/bunny-payment-success.webp" alt="" />
             <p className="donation-state-copy">{t("ขอบคุณสำหรับการสนับสนุน!", "Thank you for your support!")}</p>
             <div className="donation-review-list is-compact">
               <div className="donation-review-row"><span>{t("จำนวนเงิน", "Amount")}</span><strong>{formattedSummaryAmount} THB</strong></div>
@@ -732,7 +732,7 @@ export default function DonatePage({ params }: { params: Promise<{ slug: string 
       return (
         <section className="donation-form-card donation-state-card donation-failed-card">
           <h2 className="donation-state-title">{t("ชำระเงินไม่สำเร็จ", "Payment Failed")}</h2>
-          <img className="donation-state-character is-failed" src="/assets/payment-failed.png" alt="" />
+          <img className="donation-state-character is-failed" src="/assets/bunny-payment-failed.webp" alt="" />
           <p className="donation-state-copy">{t("การชำระเงินของคุณ อาจประสบปัญหาบางอย่าง", "Your payment may have run into a problem.")}</p>
           <p className="donation-state-copy is-muted">{t("กรุณาทำรายการใหม่หรือติดต่อเจ้าหน้าที่", "Please try again or contact support.")}</p>
           <button className="donation-state-primary" type="button" onClick={resetFlow}>{t("กลับหน้าหลัก", "Back Home")}</button>

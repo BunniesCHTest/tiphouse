@@ -2188,9 +2188,9 @@ select.input option {
 @media (max-width: 767px) {
   .bunny-cafe.donation-landing {
     background-attachment: scroll !important;
-    background-image: linear-gradient(180deg,#b5d4e82b 0,#e7f2fa 430px),url('/assets/bunnys-cafe.webp') !important;
+    background-image: linear-gradient(180deg,#b5d4e82b 0,var(--donation-mobile-bg-color,#e7f2fa) 430px),var(--donation-mobile-bg-image,url('/assets/bunnys-cafe.webp')) !important;
     background-size: 100% 480px,auto 480px !important; background-position: top center !important;
-    background-repeat: no-repeat !important; background-color: #e7f2fa !important;
+    background-repeat: no-repeat !important; background-color: var(--donation-mobile-bg-color,#e7f2fa) !important;
   }
   .bunny-cafe .donation-hero { padding: 1rem !important; gap: .85rem !important; }
   .bunny-cafe .donation-creator-copy { padding: 1.25rem !important; }
