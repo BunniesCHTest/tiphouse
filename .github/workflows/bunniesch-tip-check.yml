@@ -1,7 +1,7 @@
 name: BunniesCH Tip validation
 on:
   push:
-    branches: [bunniesch-tip]
+    branches: [bunniesch-tip, bunniesch-tip-ui-fix]
 permissions:
   contents: read
 jobs:

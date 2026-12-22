@@ -4,7 +4,7 @@ import { type CSSProperties, FormEvent, use, useEffect, useMemo, useState } from
 import { useSearchParams } from "next/navigation";
 import { api } from "@/lib/api";
 import axios from "axios";
-import Link from "next/link";
+import "./bunniesch-tip.css";
 
 type PageData = {
   slug: string;
@@ -81,8 +81,8 @@ function hasBlockedWord(value: string) {
 }
 
 type DonationLandingStyle = CSSProperties & {
-  "--donation-mobile-bg-color"?: string;
-  "--donation-mobile-bg-image"?: string;
+  "--bct-mobile-bg-color"?: string;
+  "--bct-mobile-bg-image"?: string;
 };
 
 function fixedCreatorDescription(value?: string) {
@@ -100,8 +100,8 @@ function donationLandingStyle(page: PageData): DonationLandingStyle {
     backgroundImage: desktopBackground
       ? `linear-gradient(90deg, rgba(18, 42, 62, 0.28), rgba(232, 243, 249, 0.65)), url(${desktopBackground})`
       : "none",
-    "--donation-mobile-bg-color": mobileBackgroundColor,
-    "--donation-mobile-bg-image": mobileBackground ? `url(${mobileBackground})` : "none",
+    "--bct-mobile-bg-color": mobileBackgroundColor,
+    "--bct-mobile-bg-image": mobileBackground ? `url(${mobileBackground})` : "none",
   };
 }
 
@@ -373,7 +373,7 @@ export default function DonatePage({ params }: { params: Promise<{ slug: string 
     if (!qr) return;
     const link = document.createElement("a");
     link.href = qr.qrDataUrl;
-    link.download = `tiphouse-${qr.transactionRef}.png`;
+    link.download = `bunniesch-tip-${qr.transactionRef}.png`;
     link.click();
   }
 
@@ -434,23 +434,22 @@ export default function DonatePage({ params }: { params: Promise<{ slug: string 
     const landingStyle = donationLandingStyle(page);
     return (
       <main
-        className="donation-landing bunny-cafe min-h-screen"
+        className="bct-landing"
         style={landingStyle}
       >
-        <section className="donation-hero mx-auto grid min-h-screen w-[min(1540px,100%)] items-center gap-4 px-5 py-8 lg:grid-cols-[minmax(520px,1fr)_minmax(440px,520px)_minmax(270px,320px)] lg:px-8 xl:px-10">
-          <aside className="donation-creator-copy">
+        <section className="bct-hero">
+          <aside className="bct-creator-copy">
             <p>Bunny’s Cafe</p>
             <h1>BunniesCH Tip</h1>
             <p>{creatorDescription}</p>
-            <Link href="/login" className="bunny-owner-link">เข้าสู่ระบบสำหรับเจ้าของช่อง</Link>
           </aside>
 
-          <form onSubmit={continueToSummary} className="donation-form-card grid gap-4">
+          <form onSubmit={continueToSummary} className="bct-form-card grid gap-4">
             <label className="grid gap-2">
-              <span className="donation-label">AMOUNT</span>
-              <div className={`donation-field-row ${amountTooLow || amountTooHigh ? "is-invalid" : ""}`}>
+              <span className="bct-label">AMOUNT</span>
+              <div className={`bct-field-row ${amountTooLow || amountTooHigh ? "is-invalid" : ""}`}>
                 <input
-                  className="donation-field"
+                  className="bct-field"
                   name="amount"
                   type="number"
                   min={effectiveMinAmount}
@@ -460,7 +459,7 @@ export default function DonatePage({ params }: { params: Promise<{ slug: string 
                   placeholder={amountPlaceholder}
                   required
                 />
-                <span className="donation-field-hint">{amountPlaceholder}</span>
+
               </div>
               {(amountTooLow || amountTooHigh) && (
                 <span className="text-sm font-black text-coral">
@@ -472,7 +471,7 @@ export default function DonatePage({ params }: { params: Promise<{ slug: string 
               {quickAmounts.map((amount) => (
                 <button
                   key={amount}
-                  className={`donation-pill ${amountNumber === amount ? "is-active" : ""}`}
+                  className={`bct-pill ${amountNumber === amount ? "is-active" : ""}`}
                   type="button"
                   onClick={() => setFormState({ ...formState, amount: String(amount) })}
                 >
@@ -482,10 +481,10 @@ export default function DonatePage({ params }: { params: Promise<{ slug: string 
             </div>
 
             <label className="grid gap-2">
-              <span className="donation-label">YOUR NAME</span>
-              <div className="donation-field-row">
+              <span className="bct-label">YOUR NAME</span>
+              <div className="bct-field-row">
                 <input
-                  className="donation-field"
+                  className="bct-field"
                   name="donorName"
                   value={formState.anonymous ? anonymousLabel : formState.donorName}
                   maxLength={MAX_DONOR_NAME_LENGTH}
@@ -493,18 +492,18 @@ export default function DonatePage({ params }: { params: Promise<{ slug: string 
                   disabled={formState.anonymous}
                   required={!formState.anonymous}
                 />
-                <span className="donation-count">{formState.anonymous ? 0 : formState.donorName.length}/{MAX_DONOR_NAME_LENGTH}</span>
+                <span className="bct-count">{formState.anonymous ? 0 : formState.donorName.length}/{MAX_DONOR_NAME_LENGTH}</span>
               </div>
               {blockedName && <p className="text-sm font-black text-coral">{t("ชื่อผู้โดเนทมีคำที่ระบบไม่อนุญาต", "Donor name contains blocked words")}</p>}
-              <button className={`donation-anonymous ${formState.anonymous ? "is-active" : ""}`} type="button" aria-pressed={formState.anonymous} onClick={toggleAnonymous}>
+              <button className={`bct-anonymous ${formState.anonymous ? "is-active" : ""}`} type="button" aria-pressed={formState.anonymous} onClick={toggleAnonymous}>
                 {t("แสดงเป็น Anonymous", "Show as Anonymous")}
               </button>
             </label>
 
-            <label className="donation-payer-email grid gap-2">
-              <span className="donation-label">E-mail</span>
+            <label className="bct-payer-email grid gap-2">
+              <span className="bct-label">E-mail</span>
               <input
-                className="donation-field-single"
+                className="bct-field-single"
                 name="donorEmail"
                 type="email"
                 maxLength={254}
@@ -518,76 +517,64 @@ export default function DonatePage({ params }: { params: Promise<{ slug: string 
             </label>
 
             <label className="grid gap-2">
-              <span className="donation-label">Message</span>
-              <div className="donation-message-wrap">
+              <span className="bct-label">Message</span>
+              <div className="bct-message-wrap">
                 <textarea
-                  className="donation-message"
+                  className="bct-message"
                   name="message"
                   maxLength={250}
                   value={formState.message}
                   onChange={(event) => setFormState({ ...formState, message: event.target.value.slice(0, 250) })}
                   required
                 />
-                <span className="donation-count absolute right-5 top-5">{formState.message.length}/250</span>
+                <span className="bct-count absolute right-5 top-5">{formState.message.length}/250</span>
               </div>
               {blockedMessage && <p className="text-sm font-black text-coral">{t("ข้อความมีคำที่ระบบไม่อนุญาต", "Message contains blocked words")}</p>}
             </label>
-            <button className="donation-continue disabled:cursor-not-allowed disabled:opacity-50" type="submit" disabled={!canDonate} aria-label={t("ดำเนินการต่อ", "Continue")}>
+            <button className="bct-continue disabled:cursor-not-allowed disabled:opacity-50" type="submit" disabled={!canDonate} aria-label={t("ดำเนินการต่อ", "Continue")}>
               <span>ส่งกำลังใจให้บันนี่ ♡</span>
             </button>
           </form>
 
-          <aside className="donation-rank-card">
-            <h2 className="sr-only">Top Donator Rank</h2>
+          <aside className="bct-rank-card">
+            <h2 className="bct-rank-heading">Top Donator Rank</h2>
             {rankRows[0] ? (
               <div className="text-center">
                 <div className="mx-auto grid size-20 place-items-center rounded-full bg-[#c98b1f] text-5xl font-black text-white shadow-lg">1</div>
-                <h3 className="donation-rank-top-name mt-3 text-2xl font-black text-[#c98b1f]">{rankRows[0].anonymous ? anonymousLabel : rankRows[0].donorName}</h3>
-                <div className="donation-top-strip mt-4">TOP TIPPER</div>
+                <h3 className="bct-rank-top-name mt-3 text-2xl font-black text-[#c98b1f]">{rankRows[0].anonymous ? anonymousLabel : rankRows[0].donorName}</h3>
+                <div className="bct-top-strip mt-4">TOP TIPPER</div>
               </div>
             ) : (
               <div className="text-center">
                 <div className="mx-auto grid size-20 place-items-center rounded-full bg-[#c98b1f] text-5xl font-black text-white shadow-lg">1</div>
                 <h3 className="mt-3 text-2xl font-black text-[#c98b1f]">No Tips</h3>
-                <div className="donation-top-strip mt-4">TOP TIPPER</div>
+                <div className="bct-top-strip mt-4">TOP TIPPER</div>
               </div>
             )}
-            <div className="donation-rank-list mt-4 grid gap-2">
+            <div className="bct-rank-list mt-4 grid gap-2">
               {secondaryRankRows.map((item, index) => (
-                <div className="donation-rank-row" key={`${item.donorName}-${index}`}>
-                  <span className={`donation-rank-number rank-${index + 2}`}>{index + 2}</span>
-                  <span className="donation-rank-name">{item.anonymous ? anonymousLabel : item.donorName}</span>
+                <div className="bct-rank-row" key={`${item.donorName}-${index}`}>
+                  <span className={`bct-rank-number rank-${index + 2}`}>{index + 2}</span>
+                  <span className="bct-rank-name">{item.anonymous ? anonymousLabel : item.donorName}</span>
                 </div>
               ))}
               {Array.from({ length: emptyRankRows }, (_, index) => (
-                <div className="donation-rank-row" key={`empty-${index}`}>
-                  <span className="donation-rank-number">{secondaryRankRows.length + index + 2}</span>
+                <div className="bct-rank-row" key={`empty-${index}`}>
+                  <span className="bct-rank-number">{secondaryRankRows.length + index + 2}</span>
                   <span>-</span>
                 </div>
               ))}
             </div>
-            <div className="donation-rank-actions">
-              <svg className="donation-sparkle" width="13" height="33" viewBox="0 0 13 33" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                <g opacity="0.8">
-                  <path d="M6.11416 23.1955C6.15855 23.0462 6.4341 23.0462 6.47849 23.1955C7.13564 25.4066 8.86983 27.1407 11.0809 27.7979C11.2302 27.8423 11.2302 28.1178 11.0809 28.1622C8.86983 28.8194 7.13564 30.5536 6.47849 32.7646C6.4341 32.914 6.15855 32.914 6.11416 32.7646C5.45701 30.5536 3.72282 28.8194 1.51178 28.1622C1.36242 28.1178 1.36242 27.8423 1.51178 27.7979C3.72282 27.1407 5.45701 25.4066 6.11416 23.1955Z" fill="#F6D78B"/>
-                  <path d="M6.16562 11.9716C6.19733 11.8649 6.39415 11.8649 6.42586 11.9716C6.89525 13.5509 8.13396 14.7896 9.71328 15.259C9.81996 15.2907 9.81996 15.4876 9.71328 15.5193C8.13396 15.9887 6.89525 17.2274 6.42586 18.8067C6.39415 18.9134 6.19733 18.9134 6.16562 18.8067C5.69623 17.2274 4.45753 15.9887 2.87821 15.5193C2.77153 15.4876 2.77153 15.2907 2.87821 15.259C4.45753 14.7896 5.69623 13.5509 6.16562 11.9716Z" fill="#F6D78B"/>
-                  <path d="M6.21709 3.54557C6.23612 3.48156 6.35421 3.48156 6.37323 3.54557C6.65487 4.49316 7.39809 5.23638 8.34568 5.51802C8.40969 5.53704 8.40969 5.65513 8.34568 5.67416C7.39809 5.95579 6.65487 6.69902 6.37323 7.64661C6.35421 7.71062 6.23611 7.71062 6.21709 7.64661C5.93545 6.69902 5.19223 5.95579 4.24464 5.67416C4.18063 5.65513 4.18063 5.53704 4.24464 5.51801C5.19223 5.23638 5.93545 4.49316 6.21709 3.54557Z" fill="#F6D78B"/>
-                </g>
-              </svg>
+            <div className="bct-rank-actions">
+              
               <div className="flex justify-center gap-2">
               {(["week", "month", "all"] as RankPeriod[]).map((period) => (
-                <button key={period} className={`donation-rank-filter ${rankPeriod === period ? "is-active" : ""}`} type="button" onClick={() => setRankPeriod(period)}>
+                <button key={period} className={`bct-rank-filter ${rankPeriod === period ? "is-active" : ""}`} type="button" onClick={() => setRankPeriod(period)}>
                   {period === "week" ? "Week" : period === "month" ? "Month" : "All"}
                 </button>
               ))}
               </div>
-              <svg className="donation-sparkle donation-sparkle-right" width="13" height="33" viewBox="0 0 13 33" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                <g opacity="0.8">
-                  <path d="M6.11416 23.1955C6.15855 23.0462 6.4341 23.0462 6.47849 23.1955C7.13564 25.4066 8.86983 27.1407 11.0809 27.7979C11.2302 27.8423 11.2302 28.1178 11.0809 28.1622C8.86983 28.8194 7.13564 30.5536 6.47849 32.7646C6.4341 32.914 6.15855 32.914 6.11416 32.7646C5.45701 30.5536 3.72282 28.8194 1.51178 28.1622C1.36242 28.1178 1.36242 27.8423 1.51178 27.7979C3.72282 27.1407 5.45701 25.4066 6.11416 23.1955Z" fill="#F6D78B"/>
-                  <path d="M6.16562 11.9716C6.19733 11.8649 6.39415 11.8649 6.42586 11.9716C6.89525 13.5509 8.13396 14.7896 9.71328 15.259C9.81996 15.2907 9.81996 15.4876 9.71328 15.5193C8.13396 15.9887 6.89525 17.2274 6.42586 18.8067C6.39415 18.9134 6.19733 18.9134 6.16562 18.8067C5.69623 17.2274 4.45753 15.9887 2.87821 15.5193C2.77153 15.4876 2.77153 15.2907 2.87821 15.259C4.45753 14.7896 5.69623 13.5509 6.16562 11.9716Z" fill="#F6D78B"/>
-                  <path d="M6.21709 3.54557C6.23612 3.48156 6.35421 3.48156 6.37323 3.54557C6.65487 4.49316 7.39809 5.23638 8.34568 5.51802C8.40969 5.53704 8.40969 5.65513 8.34568 5.67416C7.39809 5.95579 6.65487 6.69902 6.37323 7.64661C6.35421 7.71062 6.23611 7.71062 6.21709 7.64661C5.93545 6.69902 5.19223 5.95579 4.24464 5.67416C4.18063 5.65513 4.18063 5.53704 4.24464 5.51801C5.19223 5.23638 5.93545 4.49316 6.21709 3.54557Z" fill="#F6D78B"/>
-                </g>
-              </svg>
+              
             </div>
           </aside>
         </section>
@@ -606,59 +593,47 @@ export default function DonatePage({ params }: { params: Promise<{ slug: string 
     const landingStyle = donationLandingStyle(page);
 
     const sharedCreatorAside = (
-      <aside className="donation-creator-copy text-left">
+      <aside className="bct-creator-copy">
         <p>Bunny’s Cafe</p>
         <h1>BunniesCH Tip</h1>
         <p>{creatorDescription}</p>
-            <Link href="/login" className="bunny-owner-link">เข้าสู่ระบบสำหรับเจ้าของช่อง</Link>
       </aside>
     );
 
     const sharedRankCard = (
-      <aside className="donation-rank-card">
+      <aside className="bct-rank-card">
+        <h2 className="bct-rank-heading">Top Donator Rank</h2>
         <div className="text-center">
           <div className="mx-auto grid size-20 place-items-center rounded-full bg-[#c98b1f] text-5xl font-black text-white shadow-lg">
             1
           </div>
-          <h3 className="donation-rank-top-name mt-3 text-2xl font-black text-[#c98b1f]">{sharedTop ? (sharedTop.anonymous ? anonymousLabel : sharedTop.donorName) : "No Tips"}</h3>
-          <div className="donation-top-strip mt-4">TOP TIPPER</div>
+          <h3 className="bct-rank-top-name mt-3 text-2xl font-black text-[#c98b1f]">{sharedTop ? (sharedTop.anonymous ? anonymousLabel : sharedTop.donorName) : "No Tips"}</h3>
+          <div className="bct-top-strip mt-4">TOP TIPPER</div>
         </div>
-        <div className="donation-rank-list mt-4 grid gap-2">
+        <div className="bct-rank-list mt-4 grid gap-2">
           {sharedSecondaryRows.map((row, index) => (
-            <div key={`${row.donorName}-${index}`} className="donation-rank-row">
-              <span className={`donation-rank-number rank-${index + 2}`}>{index + 2}</span>
-              <span className="donation-rank-name">{(row.anonymous ? anonymousLabel : row.donorName).slice(0, 20)}</span>
+            <div key={`${row.donorName}-${index}`} className="bct-rank-row">
+              <span className={`bct-rank-number rank-${index + 2}`}>{index + 2}</span>
+              <span className="bct-rank-name">{(row.anonymous ? anonymousLabel : row.donorName).slice(0, 20)}</span>
             </div>
           ))}
           {Array.from({ length: sharedEmptyRows }).map((_, index) => (
-            <div key={`empty-${index}`} className="donation-rank-row">
-              <span className="donation-rank-number">{sharedSecondaryRows.length + index + 2}</span>
+            <div key={`empty-${index}`} className="bct-rank-row">
+              <span className="bct-rank-number">{sharedSecondaryRows.length + index + 2}</span>
               <span>-</span>
             </div>
           ))}
         </div>
-        <div className="donation-rank-actions">
-          <svg className="donation-sparkle donation-sparkle-left" width="13" height="33" viewBox="0 0 13 33" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-            <g opacity="0.8">
-              <path d="M6.11416 23.1955C6.15855 23.0462 6.4341 23.0462 6.47849 23.1955C7.13564 25.4066 8.86983 27.1407 11.0809 27.7979C11.2302 27.8423 11.2302 28.1178 11.0809 28.1622C8.86983 28.8194 7.13564 30.5536 6.47849 32.7646C6.4341 32.914 6.15855 32.914 6.11416 32.7646C5.45701 30.5536 3.72282 28.8194 1.51178 28.1622C1.36242 28.1178 1.36242 27.8423 1.51178 27.7979C3.72282 27.1407 5.45701 25.4066 6.11416 23.1955Z" fill="#F6D78B"/>
-              <path d="M6.16562 11.9716C6.19733 11.8649 6.39415 11.8649 6.42586 11.9716C6.89525 13.5509 8.13396 14.7896 9.71328 15.259C9.81996 15.2907 9.81996 15.4876 9.71328 15.5193C8.13396 15.9887 6.89525 17.2274 6.42586 18.8067C6.39415 18.9134 6.19733 18.9134 6.16562 18.8067C5.69623 17.2274 4.45753 15.9887 2.87821 15.5193C2.77153 15.4876 2.77153 15.2907 2.87821 15.259C4.45753 14.7896 5.69623 13.5509 6.16562 11.9716Z" fill="#F6D78B"/>
-              <path d="M6.21709 3.54557C6.23612 3.48156 6.35421 3.48156 6.37323 3.54557C6.65487 4.49316 7.39809 5.23638 8.34568 5.51802C8.40969 5.53704 8.40969 5.65513 8.34568 5.67416C7.39809 5.95579 6.65487 6.69902 6.37323 7.64661C6.35421 7.71062 6.23611 7.71062 6.21709 7.64661C5.93545 6.69902 5.19223 5.95579 4.24464 5.67416C4.18063 5.65513 4.18063 5.53704 4.24464 5.51801C5.19223 5.23638 5.93545 4.49316 6.21709 3.54557Z" fill="#F6D78B"/>
-            </g>
-          </svg>
+        <div className="bct-rank-actions">
+          
           <div className="flex justify-center gap-2">
             {(["week", "month", "all"] as RankPeriod[]).map((period) => (
-              <button key={period} className={`donation-rank-filter ${rankPeriod === period ? "is-active" : ""}`} type="button" onClick={() => setRankPeriod(period)}>
+              <button key={period} className={`bct-rank-filter ${rankPeriod === period ? "is-active" : ""}`} type="button" onClick={() => setRankPeriod(period)}>
                 {period === "week" ? "Week" : period === "month" ? "Month" : "All"}
               </button>
             ))}
           </div>
-          <svg className="donation-sparkle donation-sparkle-right" width="13" height="33" viewBox="0 0 13 33" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-            <g opacity="0.8">
-              <path d="M6.11416 23.1955C6.15855 23.0462 6.4341 23.0462 6.47849 23.1955C7.13564 25.4066 8.86983 27.1407 11.0809 27.7979C11.2302 27.8423 11.2302 28.1178 11.0809 28.1622C8.86983 28.8194 7.13564 30.5536 6.47849 32.7646C6.4341 32.914 6.15855 32.914 6.11416 32.7646C5.45701 30.5536 3.72282 28.8194 1.51178 28.1622C1.36242 28.1178 1.36242 27.8423 1.51178 27.7979C3.72282 27.1407 5.45701 25.4066 6.11416 23.1955Z" fill="#F6D78B"/>
-              <path d="M6.16562 11.9716C6.19733 11.8649 6.39415 11.8649 6.42586 11.9716C6.89525 13.5509 8.13396 14.7896 9.71328 15.259C9.81996 15.2907 9.81996 15.4876 9.71328 15.5193C8.13396 15.9887 6.89525 17.2274 6.42586 18.8067C6.39415 18.9134 6.19733 18.9134 6.16562 18.8067C5.69623 17.2274 4.45753 15.9887 2.87821 15.5193C2.77153 15.4876 2.77153 15.2907 2.87821 15.259C4.45753 14.7896 5.69623 13.5509 6.16562 11.9716Z" fill="#F6D78B"/>
-              <path d="M6.21709 3.54557C6.23612 3.48156 6.35421 3.48156 6.37323 3.54557C6.65487 4.49316 7.39809 5.23638 8.34568 5.51802C8.40969 5.53704 8.40969 5.65513 8.34568 5.67416C7.39809 5.95579 6.65487 6.69902 6.37323 7.64661C6.35421 7.71062 6.23611 7.71062 6.21709 7.64661C5.93545 6.69902 5.19223 5.95579 4.24464 5.67416C4.18063 5.65513 4.18063 5.53704 4.24464 5.51801C5.19223 5.23638 5.93545 4.49316 6.21709 3.54557Z" fill="#F6D78B"/>
-            </g>
-          </svg>
+          
         </div>
       </aside>
     );
@@ -666,84 +641,84 @@ export default function DonatePage({ params }: { params: Promise<{ slug: string 
     const centerContent = (() => {
       if (step === "summary") {
         return (
-          <section className="donation-form-card donation-review-card">
+          <section className="bct-form-card bct-review-card">
             <div className="text-center">
-              <h2 className="donation-review-title">{t("ตรวจสอบรายการ", "Review Donation")}</h2>
-              <p className="donation-review-subtitle">{t("ตรวจสอบรายการก่อนโดเนททุกครั้ง", "Review every detail before continuing.")}</p>
+              <h2 className="bct-review-title">{t("ตรวจสอบรายการ", "Review Donation")}</h2>
+              <p className="bct-review-subtitle">{t("ตรวจสอบรายการก่อนโดเนททุกครั้ง", "Review every detail before continuing.")}</p>
             </div>
-            <div className="donation-review-list">
-              <div className="donation-review-row"><span>Name</span><strong>{displayDonorName}</strong></div>
-              <div className="donation-review-row"><span>E-mail</span><strong>{formState.donorEmail || "-"}</strong></div>
-              <div className="donation-review-row is-message"><span>{t("ข้อความ", "Message")}</span><strong>{formState.message || "-"}</strong></div>
-              <div className="donation-review-row"><span>{t("ยอดโดเนท", "Amount")}</span><strong>฿{summaryAmount.toLocaleString("en-US")}</strong></div>
+            <div className="bct-review-list">
+              <div className="bct-review-row"><span>Name</span><strong>{displayDonorName}</strong></div>
+              <div className="bct-review-row"><span>E-mail</span><strong>{formState.donorEmail || "-"}</strong></div>
+              <div className="bct-review-row is-message"><span>{t("ข้อความ", "Message")}</span><strong>{formState.message || "-"}</strong></div>
+              <div className="bct-review-row"><span>{t("ยอดโดเนท", "Amount")}</span><strong>฿{summaryAmount.toLocaleString("en-US")}</strong></div>
             </div>
-            {error ? <p className="donation-flow-error">{error}</p> : null}
-            <button className="donation-state-primary" type="button" onClick={createQr} disabled={isCreatingQr} aria-busy={isCreatingQr}>
+            {error ? <p className="bct-flow-error">{error}</p> : null}
+            <button className="bct-state-primary" type="button" onClick={createQr} disabled={isCreatingQr} aria-busy={isCreatingQr}>
               {t("ยืนยัน", "Confirm")}
             </button>
-            <button className="donation-state-back" type="button" onClick={() => { setError(""); setStep("form"); }}>{t("ย้อนกลับ", "Back")}</button>
+            <button className="bct-state-back" type="button" onClick={() => { setError(""); setStep("form"); }}>{t("ย้อนกลับ", "Back")}</button>
           </section>
         );
       }
 
       if (step === "qr") {
         return (
-          <section className="donation-form-card donation-qr-card">
+          <section className="bct-form-card bct-qr-card">
             <div className="text-center">
-              <p className="donation-qr-label">{t("กรุณาชำระภายใน", "Please pay within")}</p>
-              <p className="donation-qr-countdown">{countdown}</p>
+              <p className="bct-qr-label">{t("กรุณาชำระภายใน", "Please pay within")}</p>
+              <p className="bct-qr-countdown">{countdown}</p>
             </div>
-            {qr?.qrDataUrl ? <img className="donation-qr-image" src={qr.qrDataUrl} alt="PromptPay QR" /> : <div className="donation-qr-image grid place-items-center text-sm">QR</div>}
-            <p className="donation-qr-amount">{formattedSummaryAmount} THB</p>
-            <button className="donation-state-primary" type="button" onClick={downloadQr}>{t("บันทึก QR ชำระเงิน", "Save payment QR")}</button>
-            <button className="donation-state-back" type="button" onClick={resetFlow}>{t("ย้อนกลับ", "Back")}</button>
+            {qr?.qrDataUrl ? <img className="bct-qr-image" src={qr.qrDataUrl} alt="PromptPay QR" /> : <div className="bct-qr-image grid place-items-center text-sm">QR</div>}
+            <p className="bct-qr-amount">{formattedSummaryAmount} THB</p>
+            <button className="bct-state-primary" type="button" onClick={downloadQr}>{t("บันทึก QR ชำระเงิน", "Save payment QR")}</button>
+            <button className="bct-state-back" type="button" onClick={resetFlow}>{t("ย้อนกลับ", "Back")}</button>
           </section>
         );
       }
 
       if (step === "verifying") {
         return (
-          <section className="donation-form-card donation-state-card">
-            <h2 className="donation-state-title">{t("กำลังตรวจสอบ", "Checking")}</h2>
-            <img className="donation-state-character" src="/assets/bunny-payment-checking.webp" alt="" />
-            <p className="donation-state-copy">{t("กำลังตรวจสอบการชำระเงิน", "Checking your payment")}</p>
-            <p className="donation-state-copy is-muted">{t("กรุณารอสักครู่...", "Please wait...")}</p>
-            <div className="donation-state-dots" aria-hidden="true"><span /><span /><span /><span /><span /></div>
-            <p className="donation-state-note">{t("ห้ามปิดหน้านี้จนกว่าจะเสร็จสิ้น", "Please keep this page open until it finishes.")}</p>
+          <section className="bct-form-card bct-state-card">
+            <h2 className="bct-state-title">{t("กำลังตรวจสอบ", "Checking")}</h2>
+            <img className="bct-state-character" src="/assets/bunny-payment-checking.webp" alt="" />
+            <p className="bct-state-copy">{t("กำลังตรวจสอบการชำระเงิน", "Checking your payment")}</p>
+            <p className="bct-state-copy is-muted">{t("กรุณารอสักครู่...", "Please wait...")}</p>
+            <div className="bct-state-dots" aria-hidden="true"><span /><span /><span /><span /><span /></div>
+            <p className="bct-state-note">{t("ห้ามปิดหน้านี้จนกว่าจะเสร็จสิ้น", "Please keep this page open until it finishes.")}</p>
           </section>
         );
       }
 
       if (step === "success") {
         return (
-          <section className="donation-form-card donation-state-card donation-success-card">
-            <h2 className="donation-state-title">{t("สำเร็จ", "Success")}</h2>
-            <img className="donation-state-character" src="/assets/bunny-payment-success.webp" alt="" />
-            <p className="donation-state-copy">{t("ขอบคุณสำหรับการสนับสนุน!", "Thank you for your support!")}</p>
-            <div className="donation-review-list is-compact">
-              <div className="donation-review-row"><span>{t("จำนวนเงิน", "Amount")}</span><strong>{formattedSummaryAmount} THB</strong></div>
-              <div className="donation-review-row"><span>{t("จากคุณ", "From")}</span><strong>{displayDonorName}</strong></div>
+          <section className="bct-form-card bct-state-card bct-success-card">
+            <h2 className="bct-state-title">{t("สำเร็จ", "Success")}</h2>
+            <img className="bct-state-character" src="/assets/bunny-payment-success.webp" alt="" />
+            <p className="bct-state-copy">{t("ขอบคุณสำหรับการสนับสนุน!", "Thank you for your support!")}</p>
+            <div className="bct-review-list is-compact">
+              <div className="bct-review-row"><span>{t("จำนวนเงิน", "Amount")}</span><strong>{formattedSummaryAmount} THB</strong></div>
+              <div className="bct-review-row"><span>{t("จากคุณ", "From")}</span><strong>{displayDonorName}</strong></div>
             </div>
-            <button className="donation-state-primary" type="button" onClick={resetFlow}>{t("กลับหน้าหลัก", "Back Home")}</button>
+            <button className="bct-state-primary" type="button" onClick={resetFlow}>{t("กลับหน้าหลัก", "Back Home")}</button>
           </section>
         );
       }
 
       return (
-        <section className="donation-form-card donation-state-card donation-failed-card">
-          <h2 className="donation-state-title">{t("ชำระเงินไม่สำเร็จ", "Payment Failed")}</h2>
-          <img className="donation-state-character is-failed" src="/assets/bunny-payment-failed.webp" alt="" />
-          <p className="donation-state-copy">{t("การชำระเงินของคุณ อาจประสบปัญหาบางอย่าง", "Your payment may have run into a problem.")}</p>
-          <p className="donation-state-copy is-muted">{t("กรุณาทำรายการใหม่หรือติดต่อเจ้าหน้าที่", "Please try again or contact support.")}</p>
-          <button className="donation-state-primary" type="button" onClick={resetFlow}>{t("กลับหน้าหลัก", "Back Home")}</button>
-          <a className="donation-state-primary is-blue" href="https://www.twitch.tv/bunniesch" target="_blank" rel="noopener noreferrer">{t("ติดต่อเจ้าหน้าที่", "Contact Support")}</a>
+        <section className="bct-form-card bct-state-card bct-failed-card">
+          <h2 className="bct-state-title">{t("ชำระเงินไม่สำเร็จ", "Payment Failed")}</h2>
+          <img className="bct-state-character is-failed" src="/assets/bunny-payment-failed.webp" alt="" />
+          <p className="bct-state-copy">{t("การชำระเงินของคุณ อาจประสบปัญหาบางอย่าง", "Your payment may have run into a problem.")}</p>
+          <p className="bct-state-copy is-muted">{t("กรุณาทำรายการใหม่หรือติดต่อเจ้าหน้าที่", "Please try again or contact support.")}</p>
+          <button className="bct-state-primary" type="button" onClick={resetFlow}>{t("กลับหน้าหลัก", "Back Home")}</button>
+          <a className="bct-state-primary is-blue" href="https://www.twitch.tv/bunniesch" target="_blank" rel="noopener noreferrer">{t("ติดต่อเจ้าหน้าที่", "Contact Support")}</a>
         </section>
       );
     })();
 
     return (
-      <main className="donation-landing bunny-cafe min-h-screen" style={landingStyle}>
-        <section className="donation-hero mx-auto grid min-h-screen w-[min(1540px,100%)] items-center gap-4 px-5 py-8 lg:grid-cols-[minmax(520px,1fr)_minmax(440px,520px)_minmax(270px,320px)] lg:px-8 xl:px-10">
+      <main className="bct-landing" style={landingStyle}>
+        <section className="bct-hero">
           {sharedCreatorAside}
           {centerContent}
           {sharedRankCard}
@@ -753,7 +728,7 @@ export default function DonatePage({ params }: { params: Promise<{ slug: string 
             <div className="max-w-sm rounded-[2rem] border border-white/15 bg-white p-6 text-center text-ink shadow-2xl">
               <p className="text-2xl font-black">{t("QR Code หมดอายุ", "QR Code Expired")}</p>
               <p className="mt-2 text-sm text-ink/70">{t("กรุณาสร้างรายการโดเนทใหม่อีกครั้ง", "Please create a new donation request.")}</p>
-              <button className="donation-state-primary mt-5" type="button" onClick={() => { setExpiredModal(false); resetFlow(); }}>{t("ปิด", "Close")}</button>
+              <button className="bct-state-primary mt-5" type="button" onClick={() => { setExpiredModal(false); resetFlow(); }}>{t("ปิด", "Close")}</button>
             </div>
           </div>
         )}
