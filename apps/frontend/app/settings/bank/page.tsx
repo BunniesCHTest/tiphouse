@@ -153,7 +153,7 @@ export default function BankSettingsPage() {
         <p className="mt-4 leading-7 text-white/65">
           {t(
             "เก็บ QR Code สำหรับรับเงินของ Creator ระบบจะอ่านข้อมูลจาก QR และสร้าง QR ใหม่ตามยอดโดเนทแต่ละรายการ",
-            "Store the creator receiving QR. TipHouse reads its payload and generates a new fixed-amount QR for each donation.",
+            "Store the creator receiving QR. BunniesCH Tip reads its payload and generates a new fixed-amount QR for each donation.",
           )}
         </p>
 

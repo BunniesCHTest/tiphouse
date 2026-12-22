@@ -245,7 +245,7 @@ export default function DonationPageSettings() {
                 <h2 className="mt-3 text-3xl font-black">{status.title}</h2>
                 <p className="mt-2 text-white/65">{status.message}</p>
                 <div className="mt-5 flex flex-wrap justify-center gap-3">
-                  {status.type === "success" && <Link className="btn btn-primary" href={`/${settings.slug}`} target="_blank">{t("เปิดหน้าโดเนท", "Open Donation Page")}</Link>}
+                  {status.type === "success" && <Link className="btn btn-primary" href={`/${settings.slug === "bunniesch" ? "bunniesch-tip" : settings.slug}`} target="_blank">{t("เปิดหน้าโดเนท", "Open Donation Page")}</Link>}
                   <button className="btn" type="button" onClick={() => setStatus(null)}>{t("ปิด", "Close")}</button>
                 </div>
               </section>

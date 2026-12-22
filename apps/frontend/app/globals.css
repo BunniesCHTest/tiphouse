@@ -2083,3 +2083,115 @@ select.input option {
     overflow-wrap: normal !important;
   }
 }
+
+
+/* BunniesCH Tip: isolated coffeehouse styling, leaving overlay widgets intact. */
+.bunny-cafe.donation-landing {
+  font-family: "Noto Sans Thai", system-ui, sans-serif;
+  color: #253d50;
+  background-attachment: fixed;
+  background-position: center !important;
+  background-size: cover !important;
+}
+.bunny-cafe .donation-hero {
+  width: min(1500px, 100%) !important;
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  align-items: center !important;
+  gap: 1.25rem !important;
+  padding: 2rem clamp(1rem,3vw,3rem) !important;
+  min-height: 100svh !important;
+  height: auto !important;
+}
+.bunny-cafe .donation-creator-copy {
+  width: 100% !important; max-width: 680px !important; min-height: 0 !important;
+  height: auto !important; max-height: none !important; padding: 1.8rem !important;
+  margin: 0 !important; transform: none !important; justify-self: center !important;
+  border: 1px solid #ffffff80; border-radius: 1.5rem;
+  background: linear-gradient(140deg,#172b40e8,#294d63c9);
+  box-shadow: 0 8px 40px #132f4140; text-align: left;
+}
+.bunny-cafe .donation-creator-copy > p:first-child {
+  color: #ffedcf !important; font: 600 clamp(1rem,2vw,1.3rem)/1.5 "Noto Sans Thai",sans-serif !important;
+  text-shadow: none !important; margin: 0 !important;
+}
+.bunny-cafe .donation-creator-copy > h1 {
+  color: #fff !important; font: 850 clamp(2.1rem,4vw,4rem)/1.2 "Noto Sans Thai",sans-serif !important;
+  margin: .6rem 0 !important; white-space: normal !important; width: auto !important; max-width: 100% !important;
+  overflow-wrap: anywhere !important; letter-spacing: -.03em !important; text-shadow: none !important;
+}
+.bunny-cafe .donation-creator-copy > p {
+  color: #f3f8ff !important; font: 500 1rem/1.75 "Noto Sans Thai",sans-serif !important;
+  width: auto !important; max-width: 100% !important; text-shadow: none !important; white-space: normal !important;
+}
+.bunny-cafe .bunny-owner-link { display: inline-block; margin-top: 1.25rem; color: #d3ecfa; font-size: .85rem; text-decoration: underline; text-underline-offset: 3px; }
+.bunny-cafe .donation-form-card, .bunny-cafe .donation-rank-card {
+  width: 100% !important; min-width: 0 !important; max-width: 680px !important;
+  height: auto !important; min-height: 0 !important; max-height: none !important;
+  padding: clamp(1rem,2.1vw,1.75rem) !important; margin: 0 !important;
+  align-self: center !important; justify-self: center !important; overflow: visible !important;
+  background: linear-gradient(160deg, #fffffffa, #fff9edf5) !important;
+  border: 1px solid #b6d3e3 !important; border-radius: 1.65rem !important;
+  box-shadow: 0 18px 65px #193b5b30 !important; color: #253d50 !important;
+  gap: .85rem !important;
+}
+.bunny-cafe .donation-label, .bunny-cafe .donation-payer-email .donation-label {
+  font: 700 .94rem/1.5 "Noto Sans Thai",sans-serif !important; color: #31516a !important;
+}
+.bunny-cafe .donation-field-row, .bunny-cafe .donation-field-single, .bunny-cafe .donation-message-wrap {
+  width: 100% !important; border: 1px solid #a8c6da !important;
+  background: #f8fbfd !important; border-radius: .8rem !important;
+  min-height: 3rem !important; height: auto !important; max-height: none !important;
+}
+.bunny-cafe .donation-field-row:focus-within, .bunny-cafe .donation-message-wrap:focus-within, .bunny-cafe .donation-field-single:focus { outline: 2px solid #3778a0; outline-offset: 2px; }
+.bunny-cafe .donation-field-row.is-invalid { border-color: #ce5b5b !important; }
+.bunny-cafe .donation-field, .bunny-cafe .donation-field[name="donorName"], .bunny-cafe .donation-field-single, .bunny-cafe .donation-message { min-width: 0; color: #253d50 !important; font: 550 1rem/1.5 "Noto Sans Thai",sans-serif !important; }
+.bunny-cafe .donation-message { padding: 1.5rem .8rem .6rem !important; min-height: 6.5rem !important; height: 6.5rem !important; max-height: 18rem !important; }
+.bunny-cafe .donation-count, .bunny-cafe .donation-field-hint { font: 500 .78rem/1.3 "Noto Sans Thai",sans-serif !important; color: #526878 !important; padding-right: .65rem !important; }
+.bunny-cafe .donation-message-wrap .donation-count { top: .4rem !important; right: .4rem !important; }
+.bunny-cafe .donation-pill, .bunny-cafe .donation-rank-filter, .bunny-cafe .donation-anonymous {
+  background: #edf5fa !important; color: #31516a !important; border: 1px solid #a8c6da !important;
+  min-height: 2.5rem !important; font: 650 .9rem/1.3 "Noto Sans Thai",sans-serif !important;
+  padding: .4rem .65rem !important;
+}
+.bunny-cafe .donation-pill.is-active, .bunny-cafe .donation-rank-filter.is-active, .bunny-cafe .donation-anonymous.is-active { background: #d3e7f5 !important; border-color: #427fab !important; color: #1f4a6b !important; }
+.bunny-cafe .donation-continue, .bunny-cafe .donation-state-primary {
+  width: 100% !important; min-height: 3.1rem !important; border-radius: .9rem !important;
+  background: linear-gradient(115deg,#3d759e,#275576) !important; border: 1px solid #275576 !important;
+  color: white !important; font: 700 1rem/1.5 "Noto Sans Thai",sans-serif !important;
+  padding: .75rem 1rem !important; box-shadow: 0 5px 14px #28587835 !important;
+  text-align: center; display: grid !important; place-items: center;
+}
+.bunny-cafe .donation-state-primary.is-blue { background: #ffffff !important; color: #275576 !important; }
+.bunny-cafe .donation-continue:disabled, .bunny-cafe .donation-state-primary:disabled { opacity: .48; cursor: not-allowed; }
+.bunny-cafe .donation-rank-card { align-self: start !important; }
+.bunny-cafe .donation-rank-card h3 { font-size: 1.1rem !important; color: #75541c !important; white-space: normal !important; overflow-wrap: anywhere; }
+.bunny-cafe .donation-top-strip { font-size: .85rem !important; background: #e6d2a5 !important; color: #5e461c !important; border-radius: .5rem; }
+.bunny-cafe .donation-rank-row { font-size: .9rem !important; grid-template-columns: 1.8rem minmax(0,1fr) !important; }
+.bunny-cafe .donation-rank-name { overflow: hidden !important; text-overflow: ellipsis !important; max-width: 100% !important; }
+.bunny-cafe .donation-rank-list { padding: 0 !important; }
+.bunny-cafe .donation-rank-actions { margin-top: 1rem !important; }
+.bunny-cafe .donation-review-title, .bunny-cafe .donation-state-title { color: #31516a !important; font-size: clamp(1.5rem,3vw,2rem) !important; }
+.bunny-cafe .donation-state-copy, .bunny-cafe .donation-state-note { color: #31516a !important; }
+.bunny-cafe .donation-review-row { overflow-wrap: anywhere !important; }
+.bunny-cafe .donation-qr-image { max-width: 100% !important; height: auto !important; background: white !important; }
+.bunny-cafe .donation-state-character { max-height: 170px !important; width: auto !important; object-fit: contain; }
+.bunny-cafe button:focus-visible, .bunny-cafe a:focus-visible { outline: 3px solid #366b97; outline-offset: 3px; }
+@media (min-width: 1120px) {
+  .bunny-cafe .donation-hero { grid-template-columns: minmax(0,1fr) minmax(360px,480px) minmax(230px,290px) !important; }
+  .bunny-cafe .donation-rank-card { align-self: center !important; }
+}
+@media (min-width: 768px) and (max-width: 1119px) {
+  .bunny-cafe .donation-hero { grid-template-columns: minmax(0,1.1fr) minmax(0,.9fr) !important; }
+  .bunny-cafe .donation-creator-copy { grid-column: 1 / -1; max-width: 100% !important; }
+}
+@media (max-width: 767px) {
+  .bunny-cafe.donation-landing {
+    background-attachment: scroll !important;
+    background-image: linear-gradient(180deg,#b5d4e82b 0,#e7f2fa 430px),url('/assets/bunnys-cafe.webp') !important;
+    background-size: 100% 480px,auto 480px !important; background-position: top center !important;
+    background-repeat: no-repeat !important; background-color: #e7f2fa !important;
+  }
+  .bunny-cafe .donation-hero { padding: 1rem !important; gap: .85rem !important; }
+  .bunny-cafe .donation-creator-copy { padding: 1.25rem !important; }
+}

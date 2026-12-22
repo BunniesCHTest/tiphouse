@@ -42,7 +42,7 @@ export default function AdminLoginPage() {
   return (
     <main className="grid min-h-screen place-items-center px-4">
       <form onSubmit={login} className="card grid w-[min(460px,100%)] gap-4 p-6">
-        <p className="font-bold text-mint">TipHouse Admin</p>
+        <p className="font-bold text-mint">BunniesCH Tip Admin</p>
         <h1 className="text-4xl font-black">Admin Login</h1>
         <label>Username<input className="input mt-2" name="username" placeholder="Test" required /></label>
         <label>Password<input className="input mt-2" name="password" type="password" placeholder="Abc@1234" required /></label>

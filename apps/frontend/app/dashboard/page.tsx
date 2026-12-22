@@ -241,7 +241,7 @@ export default function DashboardPage() {
         { headers: authHeaders() },
       );
       if (!data?.ok) throw new Error(data?.reason ?? "Alert delivery failed");
-      setAlertNotice(data.provider === "streamlabs" ? "ส่ง Alert ซ้ำผ่าน Streamlabs แล้ว" : "ส่ง Alert ซ้ำผ่าน TipHouse แล้ว");
+      setAlertNotice(data.provider === "streamlabs" ? "ส่ง Alert ซ้ำผ่าน Streamlabs แล้ว" : "ส่ง Alert ซ้ำผ่าน BunniesCH Tip แล้ว");
     } catch {
       setAlertNotice("ส่ง Alert ซ้ำไม่สำเร็จ กรุณาตรวจสอบการตั้งค่า Overlay และ Streamlabs");
     }

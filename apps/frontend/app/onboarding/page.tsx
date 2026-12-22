@@ -54,8 +54,8 @@ export default function CreatorOnboardingPage() {
   }, []);
 
   const donationUrl = useMemo(() => {
-    if (typeof window === "undefined") return `/${slug || "your-url"}`;
-    return `${window.location.origin}/${slug || "your-url"}`;
+    if (typeof window === "undefined") return `/${(slug === "bunniesch" ? "bunniesch-tip" : slug) || "your-url"}`;
+    return `${window.location.origin}/${(slug === "bunniesch" ? "bunniesch-tip" : slug) || "your-url"}`;
   }, [slug]);
   const slugValid = slugPattern.test(slug);
   const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(notificationEmail);
@@ -96,7 +96,7 @@ export default function CreatorOnboardingPage() {
         <p className="font-bold text-mint">{t("ตั้งค่า Creator ครั้งแรก", "Creator Setup")}</p>
         <h1 className="mt-3 text-5xl font-black">{t("ตั้งค่าหน้าโดเนทของคุณ", "Set Up Your Donation Page")}</h1>
         <p className="mt-4 leading-7 text-white/65">
-          {t("หลัง Login ด้วย Streamlabs ครั้งแรก กรุณาตั้งชื่อและ URL หน้าโดเนทก่อนเริ่มใช้งานระบบ", "After your first Streamlabs login, set your creator name and donation URL before using TipHouse.")}
+          {t("หลัง Login ด้วย Streamlabs ครั้งแรก กรุณาตั้งชื่อและ URL หน้าโดเนทก่อนเริ่มใช้งานระบบ", "After your first Streamlabs login, set your creator name and donation URL before using BunniesCH Tip.")}
         </p>
         <form onSubmit={submit} className="card mt-8 grid gap-5 p-5">
           <label>
@@ -122,7 +122,7 @@ export default function CreatorOnboardingPage() {
           <label>
             {t("Email รับข้อมูลโดเนท", "Donation Notification Email")}
             <input className={`input mt-2 ${notificationEmail && !emailValid ? "border-coral text-coral" : ""}`} type="email" value={notificationEmail} onChange={(event) => setNotificationEmail(event.target.value)} placeholder="you@example.com" required />
-            <span className="mt-2 block text-sm text-white/60">{t("ใช้รับการแจ้งเตือนการโอนเงินและข้อมูลโดเนทจาก TipHouse", "Used for TipHouse donation and transfer notifications.")}</span>
+            <span className="mt-2 block text-sm text-white/60">{t("ใช้รับการแจ้งเตือนการโอนเงินและข้อมูลโดเนทจาก BunniesCH Tip", "Used for BunniesCH Tip donation and transfer notifications.")}</span>
           </label>
           {error && <p className="font-bold text-coral">{error}</p>}
           <div className="flex flex-wrap gap-3">
