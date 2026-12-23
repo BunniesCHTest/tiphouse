@@ -18,6 +18,8 @@ type AlertPayload = {
   settings?: unknown;
 };
 
+type QueuedAlert = { payload: AlertPayload; settings: OverlaySettings };
+
 type OverlaySettings = {
   position?: "Center" | "Top" | "Bottom";
   durationSeconds?: number;
@@ -302,9 +304,11 @@ export default function OverlayPage({ params }: { params: Promise<{ key: string 
   const { key } = use(params);
   const searchParams = useSearchParams();
   const widget = searchParams.get("widget") === "goal" ? "goal" : "alert";
-  const [alert, setAlert] = useState<AlertPayload | null>(null);
+  const [activeAlert, setActiveAlert] = useState<QueuedAlert | null>(null);
+  const alert = activeAlert?.payload ?? null;
+  const alertSettings = activeAlert?.settings;
   const [settings, setSettings] = useState<OverlaySettings>({});
-  const queueRef = useRef<AlertPayload[]>([]);
+  const queueRef = useRef<QueuedAlert[]>([]);
   const processingRef = useRef(false);
   const settingsRef = useRef<OverlaySettings>({});
   const widgetRef = useRef<HTMLDivElement | null>(null);
@@ -316,8 +320,10 @@ export default function OverlayPage({ params }: { params: Promise<{ key: string 
   async function loadSettings() {
     const local = readLocalSettings(key);
     if (Object.keys(local).length) {
-      settingsRef.current = local;
-      setSettings(local);
+      // Cached settings deliberately omit embedded media; keep the last full media values.
+      const next = { ...settingsRef.current, ...local };
+      settingsRef.current = next;
+      setSettings(next);
     }
     try {
       const { data } = await api.get(`/overlay/${key}`);
@@ -351,7 +357,7 @@ export default function OverlayPage({ params }: { params: Promise<{ key: string 
     });
     const onStorage = (event: StorageEvent) => {
       if (event.key === `tiphouse_overlay_settings:${key}`) {
-        const next = readLocalSettings(key);
+        const next = { ...settingsRef.current, ...readLocalSettings(key) };
         settingsRef.current = next;
         setSettings(next);
       }
@@ -388,31 +394,37 @@ export default function OverlayPage({ params }: { params: Promise<{ key: string 
     return () => {
       socket.disconnect();
     };
-  }, [key]);
+  }, [key, widget]);
 
   function enqueueAlert(payload: AlertPayload) {
-    queueRef.current.push(payload);
+    if (widget !== "alert") return;
+    // Keep an immutable media/template snapshot for the queued donation.
+    queueRef.current.push({ payload, settings: { ...settingsRef.current } });
     void processQueue();
   }
 
   async function processQueue() {
     if (processingRef.current) return;
     processingRef.current = true;
-    while (queueRef.current.length) {
-      const payload = queueRef.current.shift()!;
-      const current = settingsRef.current;
-      const durationSeconds = payload.testMode
-        ? Math.min(current.durationSeconds ?? 7, 5)
-        : current.durationSeconds ?? 7;
-      setAlert(payload);
-      await Promise.all([
-        playSoundThenTts(current, payload),
-        wait(durationSeconds * 1000),
-      ]);
-      setAlert(null);
-      await wait(350);
+    try {
+      while (queueRef.current.length) {
+        const entry = queueRef.current.shift()!;
+        const { payload, settings: current } = entry;
+        const durationSeconds = Math.max(3, Math.min(30, Number(current.durationSeconds) || 7));
+        setActiveAlert(entry);
+        // Minimum configured time, extended until the sound and TTS end.
+        // A playback failure must not shorten the visual display.
+        await Promise.allSettled([
+          playSoundThenTts(current, payload),
+          wait(durationSeconds * 1000),
+        ]);
+        // A single exit animation removes the complete image/text wrapper.
+        setActiveAlert(null);
+        await wait(500);
+      }
+    } finally {
+      processingRef.current = false;
     }
-    processingRef.current = false;
   }
 
   async function playSoundThenTts(current: OverlaySettings, payload: AlertPayload) {
@@ -430,20 +442,20 @@ export default function OverlayPage({ params }: { params: Promise<{ key: string 
     await speakDonationMessage(donationSpeechText(payload), current.ttsVoice ?? "female");
   }
 
-  const customHtml = useMemo(() => alert ? fillTemplate(settings.widgetHtml, { ...alert, settings }) : "", [alert, settings]);
-  const customCss = useMemo(() => alert ? fillTemplate(settings.widgetCss, alert) : "", [alert, settings.widgetCss]);
+  const customHtml = useMemo(() => alert && alertSettings ? fillTemplate(alertSettings.widgetHtml, { ...alert, settings: alertSettings }) : "", [alert, alertSettings]);
+  const customCss = useMemo(() => alert && alertSettings ? fillTemplate(alertSettings.widgetCss, { ...alert, settings: alertSettings }) : "", [alert, alertSettings]);
   const goalHtml = useMemo(() => fillGoalTemplate(settings.donateGoal?.html, settings), [settings]);
   const goalCss = useMemo(() => fillGoalTemplate(settings.donateGoal?.css, settings), [settings]);
 
   useEffect(() => {
-    if (!alert || !settings.widgetJs || !widgetRef.current) return;
+    if (!alert || !alertSettings?.widgetJs || !widgetRef.current) return;
     try {
-      const code = fillTemplate(settings.widgetJs, alert);
-      new Function("root", "payload", "settings", code)(widgetRef.current, alert, settings);
+      const code = fillTemplate(alertSettings.widgetJs, { ...alert, settings: alertSettings });
+      new Function("root", "payload", "settings", code)(widgetRef.current, alert, alertSettings);
     } catch {
       // Custom widget JS should never break the overlay runtime.
     }
-  }, [alert, settings]);
+  }, [alert, alertSettings]);
 
   useEffect(() => {
     if (widget !== "goal" || !settings.donateGoal?.js || !widgetRef.current) return;
@@ -456,7 +468,7 @@ export default function OverlayPage({ params }: { params: Promise<{ key: string 
   }, [settings, widget]);
 
   return (
-    <main className={`grid min-h-screen bg-transparent ${positionClass(settings.position)}`}>
+    <main className={`grid min-h-screen bg-transparent ${positionClass(alertSettings?.position ?? settings.position)}`}>
       {widget === "goal" && (
         <section className="mx-auto grid max-w-5xl place-items-center gap-3 bg-transparent p-5 text-center">
           <div ref={widgetRef} className="tiphouse-goal-widget">
