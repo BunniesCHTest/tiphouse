@@ -117,6 +117,7 @@ export default function DonatePage({ params }: { params: Promise<{ slug: string 
   const [loadingMessage, setLoadingMessage] = useState("กำลังโหลดหน้าโดเนท...");
   const [pageLoadKey, setPageLoadKey] = useState(0);
   const [qr, setQr] = useState<QrState | null>(null);
+  const [refCopy, setRefCopy] = useState<{ reference: string; copied: boolean } | null>(null);
   const [error, setError] = useState("");
   const [paymentStatusMessage, setPaymentStatusMessage] = useState("");
   const [remainingSeconds, setRemainingSeconds] = useState(600);
@@ -351,7 +352,17 @@ export default function DonatePage({ params }: { params: Promise<{ slug: string 
     }
   }
 
+  async function copyTransactionReference(reference: string) {
+    try {
+      await navigator.clipboard.writeText(reference);
+      setRefCopy({ reference, copied: true });
+    } catch {
+      setRefCopy({ reference, copied: false });
+    }
+  }
+
   function resetFlow() {
+    setRefCopy(null);
     setQr(null);
     setExpiredModal(false);
     setPaymentStatusMessage("");
@@ -666,6 +677,22 @@ export default function DonatePage({ params }: { params: Promise<{ slug: string 
       </aside>
     );
 
+    const transactionReference = qr?.transactionRef;
+    const referenceBlock = transactionReference ? (
+      <div className="bct-transaction-reference">
+        <span>เลขอ้างอิงรายการ</span>
+        <strong className="select-all" dir="ltr">{transactionReference}</strong>
+        <button className="bct-reference-copy" type="button" onClick={() => void copyTransactionReference(transactionReference)}>
+          {refCopy?.reference === transactionReference && refCopy.copied ? "คัดลอกแล้ว ✓" : "คัดลอกเลขอ้างอิง"}
+        </button>
+        <p className="bct-state-note" aria-live="polite">
+          {refCopy?.reference === transactionReference && !refCopy.copied
+            ? "ไม่สามารถคัดลอกอัตโนมัติได้ กรุณาเลือกและคัดลอกเลขอ้างอิง"
+            : "เก็บเลขอ้างอิงนี้ไว้สำหรับติดต่อเจ้าหน้าที่หากพบปัญหา"}
+        </p>
+      </div>
+    ) : null;
+
     const centerContent = (() => {
       if (step === "summary") {
         return (
@@ -697,6 +724,7 @@ export default function DonatePage({ params }: { params: Promise<{ slug: string 
               <p className="bct-qr-countdown">{countdown}</p>
             </div>
             {qr?.qrDataUrl ? <img className="bct-qr-image" src={qr.qrDataUrl} alt="PromptPay QR" /> : <div className="bct-qr-image grid place-items-center text-sm">QR</div>}
+            {referenceBlock}
             <p className="bct-qr-amount">{formattedSummaryAmount} THB</p>
             <button className="bct-state-primary" type="button" onClick={downloadQr}>{t("บันทึก QR ชำระเงิน", "Save payment QR")}</button>
             <button className="bct-state-back" type="button" onClick={resetFlow}>{t("ย้อนกลับ", "Back")}</button>
@@ -708,11 +736,12 @@ export default function DonatePage({ params }: { params: Promise<{ slug: string 
         return (
           <section className="bct-form-card bct-state-card">
             <h2 className="bct-state-title">{t("กำลังตรวจสอบ", "Checking")}</h2>
-            <img className="bct-state-character" src="/assets/bunny-payment-checking.webp" alt="" />
+            <img className="bct-state-character" src="/assets/bunny-payment-checking-cafe.webp" alt="" />
             <p className="bct-state-copy">{t("กำลังตรวจสอบการชำระเงิน", "Checking your payment")}</p>
             <p className="bct-state-copy is-muted">{t("กรุณารอสักครู่...", "Please wait...")}</p>
             <div className="bct-state-dots" aria-hidden="true"><span /><span /><span /><span /><span /></div>
             <p className="bct-state-note">{t("ห้ามปิดหน้านี้จนกว่าจะเสร็จสิ้น", "Please keep this page open until it finishes.")}</p>
+            {referenceBlock}
           </section>
         );
       }
@@ -721,12 +750,13 @@ export default function DonatePage({ params }: { params: Promise<{ slug: string 
         return (
           <section className="bct-form-card bct-state-card bct-success-card">
             <h2 className="bct-state-title">{t("สำเร็จ", "Success")}</h2>
-            <img className="bct-state-character" src="/assets/bunny-payment-success.webp" alt="" />
+            <img className="bct-state-character" src="/assets/bunny-payment-success-cafe.webp" alt="" />
             <p className="bct-state-copy">{t("ขอบคุณสำหรับการสนับสนุน!", "Thank you for your support!")}</p>
             <div className="bct-review-list is-compact">
               <div className="bct-review-row"><span>{t("จำนวนเงิน", "Amount")}</span><strong>{formattedSummaryAmount} THB</strong></div>
               <div className="bct-review-row"><span>{t("จากคุณ", "From")}</span><strong>{displayDonorName}</strong></div>
             </div>
+            {referenceBlock}
             <button className="bct-state-primary" type="button" onClick={resetFlow}>{t("กลับหน้าหลัก", "Back Home")}</button>
           </section>
         );
@@ -735,9 +765,10 @@ export default function DonatePage({ params }: { params: Promise<{ slug: string 
       return (
         <section className="bct-form-card bct-state-card bct-failed-card">
           <h2 className="bct-state-title">{t("ชำระเงินไม่สำเร็จ", "Payment Failed")}</h2>
-          <img className="bct-state-character is-failed" src="/assets/bunny-payment-failed.webp" alt="" />
+          <img className="bct-state-character is-failed" src="/assets/bunny-payment-failed-cafe.webp" alt="" />
           <p className="bct-state-copy">{t("การชำระเงินของคุณ อาจประสบปัญหาบางอย่าง", "Your payment may have run into a problem.")}</p>
           <p className="bct-state-copy is-muted">{t("กรุณาทำรายการใหม่หรือติดต่อเจ้าหน้าที่", "Please try again or contact support.")}</p>
+          {referenceBlock}
           <button className="bct-state-primary" type="button" onClick={resetFlow}>{t("กลับหน้าหลัก", "Back Home")}</button>
           <a className="bct-state-primary is-blue" href="https://www.twitch.tv/bunniesch" target="_blank" rel="noopener noreferrer">{t("ติดต่อเจ้าหน้าที่", "Contact Support")}</a>
         </section>
