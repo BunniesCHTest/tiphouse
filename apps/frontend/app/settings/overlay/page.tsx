@@ -6,6 +6,7 @@ import { AuthGate } from "@/components/AuthGate";
 import { Nav } from "@/components/Nav";
 import { api, authHeaders } from "@/lib/api";
 import { readOverlayCache, writeOverlayCache } from "@/lib/overlay-cache";
+import { defaultGoalHtml, defaultGoalCss, defaultGoalJs, resolveGoalTemplate } from "@/lib/bunny-goal-template";
 import { userCacheKey } from "@/lib/session";
 
 type SoundPreset = "none" | "chime" | "pop" | "bell" | "success";
@@ -127,66 +128,6 @@ if (alertBox) {
   ], { duration: 450, easing: "ease-out", fill: "both" });
 }`;
 
-const defaultGoalHtml = `<div class="tiphouse-goal">
-  <div class="goal-title">{{goalTitle}}</div>
-  <div class="goal-track">
-    <div class="goal-fill" style="width: {{progressPercent}}%"></div>
-    <div class="goal-label">{{currentAmountBaht}} ({{progressPercent}}%)</div>
-  </div>
-  <div class="goal-range">
-    <span>฿0</span>
-    <span>{{targetAmountBaht}}</span>
-  </div>
-</div>`;
-
-const defaultGoalCss = `.tiphouse-goal {
-  width: min(960px, 92vw);
-  color: #ffffff;
-  font-family: Arial, sans-serif;
-  text-align: center;
-  text-shadow: 0 0 14px rgba(0, 0, 0, .55);
-}
-.goal-title {
-  font-size: 28px;
-  font-weight: 900;
-  margin-bottom: 14px;
-}
-.goal-track {
-  position: relative;
-  overflow: hidden;
-  height: 48px;
-  border: 2px solid rgba(255,255,255,.35);
-  border-radius: 8px;
-  background: linear-gradient(#cfcfcf, #797979);
-  box-shadow: inset 0 0 16px rgba(0,0,0,.55);
-}
-.goal-fill {
-  height: 100%;
-  background: linear-gradient(90deg, #32d56f, #20b8f1);
-}
-.goal-label {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  font-size: 24px;
-  font-weight: 900;
-}
-.goal-range {
-  display: flex;
-  justify-content: space-between;
-  font-size: 24px;
-  font-weight: 900;
-}`;
-
-const defaultGoalJs = `const bar = root.querySelector(".goal-fill");
-if (bar) {
-  bar.animate([
-    { width: "0%" },
-    { width: "{{progressPercent}}%" }
-  ], { duration: 700, easing: "ease-out", fill: "both" });
-}`;
-
 function dateInputValue(date: Date) {
   const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
   return local.toISOString().slice(0, 10);
@@ -257,6 +198,7 @@ function thaiNumber(value: number): string {
 }
 
 function normalizeOverlay(data: any, fallback: OverlaySettings = defaultSettings): OverlaySettings {
+  const goal = resolveGoalTemplate(data?.theme?.donateGoal?.html ?? data?.goalHtml ?? fallback.goalHtml, data?.theme?.donateGoal?.css ?? data?.goalCss ?? fallback.goalCss, data?.theme?.donateGoal?.js ?? data?.goalJs ?? fallback.goalJs);
   return {
     ...fallback,
     streamerKey: data?.streamerKey ?? fallback.streamerKey,
@@ -278,9 +220,9 @@ function normalizeOverlay(data: any, fallback: OverlaySettings = defaultSettings
     goalStartDate: data?.theme?.donateGoal?.startDate ?? data?.goalStartDate ?? fallback.goalStartDate,
     goalEndDate: data?.theme?.donateGoal?.endDate ?? data?.goalEndDate ?? fallback.goalEndDate,
     goalResetAt: data?.theme?.donateGoal?.resetAt ?? data?.goalResetAt ?? fallback.goalResetAt,
-    goalHtml: data?.theme?.donateGoal?.html ?? data?.goalHtml ?? fallback.goalHtml,
-    goalCss: data?.theme?.donateGoal?.css ?? data?.goalCss ?? fallback.goalCss,
-    goalJs: data?.theme?.donateGoal?.js ?? data?.goalJs ?? fallback.goalJs,
+    goalHtml: goal.html,
+    goalCss: goal.css,
+    goalJs: goal.js,
   };
 }
 
@@ -339,7 +281,7 @@ function fillGoalTemplate(value: string, settings: OverlaySettings, currentAmoun
   const targetAmount = Math.max(1, Number(settings.goalTargetAmount || 1));
   const progressPercent = Math.min(100, Math.round((currentAmount / targetAmount) * 100));
   const replacements: Record<string, string> = {
-    goalTitle: settings.goalTitle,
+    goalTitle: (settings.goalTitle || "Bunny’s Cafe Goal").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;"),
     currentAmount: String(currentAmount),
     currentAmountBaht: `฿${currentAmount.toLocaleString("th-TH")}`,
     targetAmount: String(targetAmount),
@@ -357,8 +299,8 @@ function previewDoc(settings: OverlaySettings, alert: TestAlert) {
 }
 
 function goalPreviewDoc(settings: OverlaySettings) {
-  const currentAmount = Math.max(100, Math.round(settings.goalTargetAmount * 0.42));
-  return `<!doctype html><html><head><style>html,body{margin:0;background:#2e2e2e;min-height:100%;display:grid;place-items:center}${fillGoalTemplate(settings.goalCss, settings, currentAmount)}</style></head><body>${fillGoalTemplate(settings.goalHtml, settings, currentAmount)}<script>${fillGoalTemplate(settings.goalJs, settings, currentAmount)}</script></body></html>`;
+  const currentAmount = Math.max(0, Math.round(settings.goalTargetAmount * 0.65));
+  return `<!doctype html><html><head><style>html,body{margin:0;background:#2e2e2e;min-height:100%;display:grid;place-items:center}${fillGoalTemplate(settings.goalCss, settings, currentAmount)}</style></head><body><div id="goal-preview-root">${fillGoalTemplate(settings.goalHtml, settings, currentAmount)}</div><script>const root=document.getElementById("goal-preview-root");${fillGoalTemplate(settings.goalJs, settings, currentAmount)}</script></body></html>`;
 }
 
 function fileToDataUrl(file: File) {
@@ -624,6 +566,7 @@ export default function OverlaySettingsPage() {
             </div>
             <label>เป้าหมาย<input className="input mt-2" type="number" min="1" value={settings.goalTargetAmount} onChange={(event) => setSettings({ ...settings, goalTargetAmount: Number(event.target.value) })} /></label>
             <p className="text-sm text-white/55">เมื่อยอดโดเนทเกินเป้า หลอดจะแสดงเต็ม 100% แต่ตัวเลขยอดโดเนทจะแสดงยอดจริงเสมอ</p>
+            <button className="btn" type="button" onClick={() => setSettings({ ...settings, goalHtml: defaultGoalHtml, goalCss: defaultGoalCss, goalJs: defaultGoalJs })}>ใช้ธีม Bunny’s Cafe</button>
             <label>HTML<textarea className="input mt-2 min-h-40 font-mono text-sm" value={settings.goalHtml} onChange={(event) => setSettings({ ...settings, goalHtml: event.target.value })} /></label>
             <label>CSS<textarea className="input mt-2 min-h-52 font-mono text-sm" value={settings.goalCss} onChange={(event) => setSettings({ ...settings, goalCss: event.target.value })} /></label>
             <label>JS<textarea className="input mt-2 min-h-36 font-mono text-sm" value={settings.goalJs} onChange={(event) => setSettings({ ...settings, goalJs: event.target.value })} /></label>
@@ -636,6 +579,7 @@ export default function OverlaySettingsPage() {
             </div>
           </form>
           <div className={`card place-items-center p-5 ${activeTab === "goal" ? "grid" : "hidden"}`}>
+            <p className="text-sm text-white/60">ตัวอย่างการแสดงผล 65% (ไม่ใช่ยอดจริง)</p>
             <iframe className="min-h-80 w-full rounded-lg border border-white/10 bg-transparent" sandbox="allow-scripts" srcDoc={goalPreviewSrcDoc} title="Donate goal preview" />
           </div>
         </section>

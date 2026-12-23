@@ -16,9 +16,14 @@ export class OverlayController {
   }
 
   @Get(":key")
-  async settings(@Param("key") key: string) {
+  async settings(@Param("key") key: string, @Query("widget") widget?: string) {
     const settings = await this.overlay.getSettings(key);
     if (!settings) throw new NotFoundException("Overlay not found");
+    // Goal sources only need the aggregate and goal configuration, never embedded alert media.
+    if (widget === "goal") {
+      const theme = settings.theme as Record<string, unknown>;
+      return { theme: { donateGoal: theme.donateGoal }, donationGoal: settings.donationGoal, animation: settings.animation };
+    }
     return settings;
   }
 }

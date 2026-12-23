@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { io } from "socket.io-client";
 import { api } from "@/lib/api";
 import { readOverlayCache, writeOverlayCache } from "@/lib/overlay-cache";
+import { resolveGoalTemplate } from "@/lib/bunny-goal-template";
 
 type SoundPreset = "none" | "chime" | "pop" | "bell" | "success";
 
@@ -64,11 +65,8 @@ const THAI_ANONYMOUS = "\u0e1a\u0e38\u0e04\u0e04\u0e25\u0e19\u0e34\u0e23\u0e19\u
 const THAI_DONATE = "\u0e42\u0e14\u0e40\u0e19\u0e17";
 const THAI_MESSAGE_PREFIX = "\u0e02\u0e49\u0e2d\u0e04\u0e27\u0e32\u0e21\u0e27\u0e48\u0e32";
 const THAI_PREVIEW_MESSAGE = "\u0e2a\u0e39\u0e49\u0e46\u0e19\u0e30\u0e04\u0e23\u0e31\u0e1a";
-const defaultGoalHtml = `<div class="tiphouse-goal"><div class="goal-title">{{goalTitle}}</div><div class="goal-track"><div class="goal-fill" style="width: {{progressPercent}}%"></div><div class="goal-label">{{currentAmountBaht}} ({{progressPercent}}%)</div></div><div class="goal-range"><span>฿0</span><span>{{targetAmountBaht}}</span></div></div>`;
-const defaultGoalCss = `.tiphouse-goal{width:min(960px,92vw);color:#fff;font-family:Arial,sans-serif;text-align:center}.goal-title{font-size:28px;font-weight:900;margin-bottom:14px}.goal-track{position:relative;overflow:hidden;height:48px;border:2px solid rgba(255,255,255,.35);border-radius:8px;background:linear-gradient(#cfcfcf,#797979);box-shadow:inset 0 0 16px rgba(0,0,0,.55)}.goal-fill{height:100%;background:linear-gradient(90deg,#32d56f,#20b8f1)}.goal-label{position:absolute;inset:0;display:grid;place-items:center;font-size:24px;font-weight:900}.goal-range{display:flex;justify-content:space-between;font-size:24px;font-weight:900}`;
-const defaultGoalJs = `const bar=root.querySelector(".goal-fill");if(bar){bar.animate([{width:"0%"},{width:"{{progressPercent}}%"}],{duration:700,easing:"ease-out",fill:"both"});}`;
-
 function normalizeSettings(data: any): OverlaySettings {
+  const goal = data?.theme?.donateGoal;
   return {
     position: data?.animation?.position ?? data?.position,
     durationSeconds: data?.animation?.durationSeconds ?? data?.animation?.duration ?? data?.durationSeconds,
@@ -85,9 +83,7 @@ function normalizeSettings(data: any): OverlaySettings {
       currentAmount: data?.donationGoal?.currentAmount ?? data?.theme?.donateGoal?.currentAmount ?? 0,
       targetAmount: data?.donationGoal?.targetAmount ?? data?.theme?.donateGoal?.targetAmount ?? 0,
       title: data?.theme?.donateGoal?.title ?? data?.donationGoal?.title,
-      html: data?.theme?.donateGoal?.html ?? defaultGoalHtml,
-      css: data?.theme?.donateGoal?.css ?? defaultGoalCss,
-      js: data?.theme?.donateGoal?.js ?? defaultGoalJs,
+      ...resolveGoalTemplate(goal?.html, goal?.css, goal?.js),
     },
   };
 }
@@ -161,9 +157,9 @@ function fillGoalTemplate(value: string | undefined, settings: OverlaySettings) 
   const goal = settings.donateGoal ?? {};
   const currentAmount = Number(goal.currentAmount ?? 0);
   const targetAmount = Math.max(1, Number(goal.targetAmount ?? 1));
-  const progressPercent = Math.min(100, Math.round((currentAmount / targetAmount) * 100));
+  const progressPercent = Math.max(0, Math.min(100, Math.round((currentAmount / targetAmount) * 100)));
   const replacements: Record<string, string> = {
-    goalTitle: goal.title ?? "Donate Goal",
+    goalTitle: (goal.title || "Bunny’s Cafe Goal").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;"),
     currentAmount: String(currentAmount),
     currentAmountBaht: `฿${currentAmount.toLocaleString("th-TH")}`,
     targetAmount: String(targetAmount),
@@ -312,13 +308,14 @@ export default function OverlayPage({ params }: { params: Promise<{ key: string 
   const processingRef = useRef(false);
   const settingsRef = useRef<OverlaySettings>({});
   const widgetRef = useRef<HTMLDivElement | null>(null);
+  const goalRequestRef = useRef(0);
 
   useEffect(() => {
     settingsRef.current = settings;
   }, [settings]);
 
   async function loadSettings() {
-    const local = readLocalSettings(key);
+    const local = widget === "alert" ? readLocalSettings(key) : {};
     if (Object.keys(local).length) {
       // Cached settings deliberately omit embedded media; keep the last full media values.
       const next = { ...settingsRef.current, ...local };
@@ -326,11 +323,13 @@ export default function OverlayPage({ params }: { params: Promise<{ key: string 
       setSettings(next);
     }
     try {
-      const { data } = await api.get(`/overlay/${key}`);
+      const goalRequest = widget === "goal" ? ++goalRequestRef.current : 0;
+      const { data } = await api.get(`/overlay/${key}${widget === "goal" ? "?widget=goal" : ""}`);
+      if (widget === "goal" && goalRequest !== goalRequestRef.current) return;
       const next = normalizeSettings(data);
       settingsRef.current = next;
       setSettings(next);
-      writeOverlayCache(`tiphouse_overlay_settings:${key}`, next);
+      if (widget === "alert") writeOverlayCache(`tiphouse_overlay_settings:${key}`, next);
     } catch {
       // Keep current settings if backend is waking up.
     }
@@ -357,6 +356,7 @@ export default function OverlayPage({ params }: { params: Promise<{ key: string 
     });
     const onStorage = (event: StorageEvent) => {
       if (event.key === `tiphouse_overlay_settings:${key}`) {
+        if (widget === "goal") { void loadSettings(); return; }
         const next = { ...settingsRef.current, ...readLocalSettings(key) };
         settingsRef.current = next;
         setSettings(next);
@@ -367,7 +367,11 @@ export default function OverlayPage({ params }: { params: Promise<{ key: string 
     };
     window.addEventListener("storage", onStorage);
     window.addEventListener("focus", loadSettings);
+    // Also refresh when Streamlabs handles the alert without a native socket event.
+    const goalPoll = widget === "goal" ? window.setInterval(loadSettings, 20000) : undefined;
     return () => {
+      if (goalPoll !== undefined) window.clearInterval(goalPoll);
+      goalRequestRef.current++;
       document.body.style.background = previousBodyBackground;
       document.documentElement.style.background = previousHtmlBackground;
       document.body.style.overflow = previousOverflow;
@@ -381,6 +385,7 @@ export default function OverlayPage({ params }: { params: Promise<{ key: string 
     socket.emit("join_overlay", { streamerKey: key });
     socket.on("connect", () => socket.emit("join_overlay", { streamerKey: key }));
     socket.on("new_donation", async (payload: AlertPayload) => {
+      if (widget === "goal") { if (!payload.testMode) await loadSettings(); return; }
       if (payload.settings) {
         const next = normalizeSettings(payload.settings);
         settingsRef.current = next;
