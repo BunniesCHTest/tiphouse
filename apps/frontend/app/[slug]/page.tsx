@@ -391,35 +391,63 @@ export default function DonatePage({ params }: { params: Promise<{ slug: string 
   }
 
   if (!page) {
+    const line = "motion-safe:animate-pulse rounded-lg bg-[#dce8ef]";
+    const field = "motion-safe:animate-pulse rounded-xl border border-[#c0d5e4] bg-[#edf5f9]";
     return (
-      <main className="min-h-screen bg-ink">
-        <p className="fixed inset-x-0 top-6 z-10 text-center text-sm text-white/70" role="status">{loadingMessage}</p>
-        <section className="grid min-h-[45vh] content-end bg-white/5 p-6">
-          <div className="mx-auto flex w-[min(1100px,100%)] items-end gap-4">
-            <div className="size-20 animate-pulse rounded-2xl bg-white/10" />
-            <div className="grid flex-1 gap-3">
-              <div className="h-10 w-72 max-w-full animate-pulse rounded-xl bg-white/10" />
-              <div className="h-5 w-48 animate-pulse rounded-lg bg-white/10" />
+      <main className="bct-landing" style={donationLandingStyle(defaultPage)} aria-busy="true">
+        <section className="bct-hero">
+          <aside className="bct-creator-copy">
+            <p>Bunny’s Cafe</p>
+            <h1>BunniesCH Tip</h1>
+            <p role="status" aria-live="polite">{loadingMessage}</p>
+          </aside>
+
+          <div className="bct-form-card" aria-hidden="true">
+            <div className="grid gap-2">
+              <div className={`${line} h-4 w-20`} />
+              <div className={`${field} h-12`} />
             </div>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {quickAmounts.map((amount) => <div key={amount} className={`${field} h-11`} />)}
+            </div>
+            <div className="grid gap-2">
+              <div className={`${line} h-4 w-24`} />
+              <div className={`${field} h-12`} />
+              <div className={`${field} h-11 w-44 max-w-full`} />
+            </div>
+            <div className="grid gap-2">
+              <div className={`${line} h-4 w-16`} />
+              <div className={`${field} h-12`} />
+            </div>
+            <div className="grid gap-2">
+              <div className={`${line} h-4 w-20`} />
+              <div className={`${field} h-24`} />
+            </div>
+            <div className="h-12 motion-safe:animate-pulse rounded-xl bg-[#9bbbd0]" />
           </div>
-        </section>
-        <section className="mx-auto grid w-[min(1180px,calc(100%-2rem))] gap-6 py-8 lg:grid-cols-[430px_1fr]">
-          <div className="phone-frame">
-            <div className="phone-screen grid gap-4 p-5">
-              <div className="h-28 animate-pulse rounded-2xl bg-white/10" />
-              <div className="draft-panel grid gap-3">
-                <div className="h-5 w-36 animate-pulse rounded bg-white/10" />
-                <div className="grid grid-cols-3 gap-2">
-                  {Array.from({ length: 6 }, (_, index) => <div key={index} className="h-12 animate-pulse rounded-xl bg-white/10" />)}
+
+          <aside className="bct-rank-card" aria-hidden="true">
+            <h2 className="bct-rank-heading">Top Donator Rank</h2>
+            <div className="grid justify-items-center gap-2">
+              <div className="size-14 motion-safe:animate-pulse rounded-full bg-[#eedfc3]" />
+              <div className={`${line} h-6 w-36 max-w-full`} />
+              <div className="h-7 w-full motion-safe:animate-pulse rounded-lg bg-[#f3e5ca]" />
+            </div>
+            <div className="bct-rank-list mt-4">
+              {Array.from({ length: 9 }, (_, index) => (
+                <div className="bct-rank-row" key={index}>
+                  <div className="size-7 motion-safe:animate-pulse rounded-full bg-[#dce8ef]" />
+                  <div className={`${line} h-4 w-3/4`} />
                 </div>
-              </div>
-              <div className="draft-panel h-28 animate-pulse" />
-              <div className="draft-panel h-32 animate-pulse" />
+              ))}
             </div>
-          </div>
-          <aside className="draft-band grid content-start gap-4 p-5">
-            <div className="h-7 w-40 animate-pulse rounded bg-white/10" />
-            {Array.from({ length: 4 }, (_, index) => <div key={index} className="h-12 animate-pulse rounded-xl bg-white/10" />)}
+            <div className="bct-rank-actions">
+              <div>
+                {(["week", "month", "all"] as const).map((period) => (
+                  <div key={period} className={`${field} h-11`} />
+                ))}
+              </div>
+            </div>
           </aside>
         </section>
       </main>
