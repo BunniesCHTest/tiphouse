@@ -1,4 +1,5 @@
 import { Injectable } from "@nestjs/common";
+import type { Prisma } from "@prisma/client";
 import { PrismaService } from "../../prisma/prisma.service";
 import { OverlayGateway } from "./overlay.gateway";
 
@@ -12,31 +13,14 @@ export class OverlayService {
   async getSettings(streamerKey: string) {
     const overlay = await this.prisma.overlaySetting.findUnique({
       where: { streamerKey },
-      include: { user: { include: { page: true } } },
+      include: {
+        user: { select: { page: { select: { displayName: true, goalAmount: true } } } },
+      },
     });
     if (!overlay) return null;
     const theme = typeof overlay.theme === "object" && overlay.theme ? overlay.theme as Record<string, any> : {};
     const streamlabs = typeof theme.streamlabs === "object" && theme.streamlabs ? theme.streamlabs : undefined;
     const donateGoal = typeof theme.donateGoal === "object" && theme.donateGoal ? theme.donateGoal : {};
-    const goalStartDate = this.parseGoalDate(donateGoal.startDate);
-    const goalResetAt = this.parseGoalDate(donateGoal.resetAt);
-    const goalEndDate = this.parseGoalDate(donateGoal.endDate, true);
-    const goalCreatedAt: { gte?: Date; lte?: Date } = {};
-    const goalStartCandidates = [goalStartDate, goalResetAt].filter((date): date is Date => Boolean(date));
-    if (goalStartCandidates.length > 0) {
-      goalCreatedAt.gte = goalStartCandidates.reduce((latest, date) => date > latest ? date : latest);
-    }
-    if (goalEndDate) {
-      goalCreatedAt.lte = goalEndDate;
-    }
-    const total = await this.prisma.donation.aggregate({
-      where: {
-        userId: overlay.userId,
-        paymentStatus: "PAID",
-        ...(Object.keys(goalCreatedAt).length > 0 ? { createdAt: goalCreatedAt } : {}),
-      },
-      _sum: { amount: true },
-    });
     const safeTheme = {
       ...theme,
       ...(streamlabs
@@ -52,13 +36,69 @@ export class OverlayService {
     return {
       ...overlay,
       theme: safeTheme,
-      donationGoal: {
-        title: donateGoal.title ?? overlay.user.page?.displayName ?? "Donate Goal",
-        currentAmount: total._sum.amount ?? 0,
-        targetAmount: donateGoal.targetAmount ?? overlay.user.page?.goalAmount ?? 0,
-        startAmount: 0,
-      },
+      donationGoal: await this.getDonationGoal(overlay.userId, donateGoal, overlay.user.page),
       user: undefined,
+    };
+  }
+
+  // Project the goal JSON in Postgres, not after loading alert images, audio and page media.
+  // Keep the response shape and date filters identical to the existing goal widget.
+  async getGoalSettings(streamerKey: string) {
+    const rows = await this.prisma.$queryRaw<Array<{
+      userId: string;
+      donateGoal: Prisma.JsonValue | null;
+      animation: Prisma.JsonValue;
+      displayName: string | null;
+      goalAmount: number | null;
+    }>>`
+      SELECT o."userId", o."theme"->'donateGoal' AS "donateGoal",
+             o."animation", p."displayName", p."goalAmount"
+      FROM "OverlaySetting" o
+      LEFT JOIN "DonationPage" p ON p."userId" = o."userId"
+      WHERE o."streamerKey" = ${streamerKey}
+      LIMIT 1
+    `;
+    const row = rows[0];
+    if (!row) return null;
+    const donateGoal = row.donateGoal && typeof row.donateGoal === "object" && !Array.isArray(row.donateGoal)
+      ? row.donateGoal as Record<string, any>
+      : {};
+    return {
+      theme: { donateGoal: row.donateGoal ?? undefined },
+      donationGoal: await this.getDonationGoal(row.userId, donateGoal, row),
+      animation: row.animation,
+    };
+  }
+
+  private async getDonationGoal(
+    userId: string,
+    donateGoal: Record<string, any>,
+    page?: { displayName: string | null; goalAmount: number | null } | null,
+  ) {
+    const goalStartDate = this.parseGoalDate(donateGoal.startDate);
+    const goalResetAt = this.parseGoalDate(donateGoal.resetAt);
+    const goalEndDate = this.parseGoalDate(donateGoal.endDate, true);
+    const goalCreatedAt: { gte?: Date; lte?: Date } = {};
+    const goalStartCandidates = [goalStartDate, goalResetAt].filter((date): date is Date => Boolean(date));
+    if (goalStartCandidates.length > 0) {
+      goalCreatedAt.gte = goalStartCandidates.reduce((latest, date) => date > latest ? date : latest);
+    }
+    if (goalEndDate) {
+      goalCreatedAt.lte = goalEndDate;
+    }
+    const total = await this.prisma.donation.aggregate({
+      where: {
+        userId,
+        paymentStatus: "PAID",
+        ...(Object.keys(goalCreatedAt).length > 0 ? { createdAt: goalCreatedAt } : {}),
+      },
+      _sum: { amount: true },
+    });
+    return {
+      title: donateGoal.title ?? page?.displayName ?? "Donate Goal",
+      currentAmount: total._sum.amount ?? 0,
+      targetAmount: donateGoal.targetAmount ?? page?.goalAmount ?? 0,
+      startAmount: 0,
     };
   }
 
