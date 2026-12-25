@@ -21,7 +21,15 @@ export class DonationsService {
   async getPublicPage(slug: string) {
     const page = await this.prisma.donationPage.findUnique({
       where: { slug },
-      include: { user: { include: { overlay: true } } },
+      include: {
+        user: {
+          select: {
+            accountStatus: true,
+            creatorSetupCompleted: true,
+            overlay: { select: { streamerKey: true } },
+          },
+        },
+      },
     });
     if (!page) throw new NotFoundException("Donation page not found");
     if (page.user.accountStatus !== "APPROVED" || !page.user.creatorSetupCompleted) throw new NotFoundException("Donation page is not active");
@@ -41,7 +49,7 @@ export class DonationsService {
   }
 
   async latest(slug: string) {
-    const page = await this.prisma.donationPage.findUnique({ where: { slug } });
+    const page = await this.prisma.donationPage.findUnique({ where: { slug }, select: { id: true } });
     if (!page) throw new NotFoundException("Donation page not found");
     return this.prisma.donation.findMany({
       where: { pageId: page.id, paymentStatus: DonationStatus.PAID },
@@ -52,10 +60,18 @@ export class DonationsService {
   }
 
   async rank(slug: string, period: "week" | "month" | "all" = "all") {
-    const page = await this.prisma.donationPage.findUnique({ where: { slug }, include: { user: { include: { overlay: true } } } });
+    // Ranking needs the page ID and Streamlabs configuration only, not alert media.
+    const rowsForPage = await this.prisma.$queryRaw<Array<{ id: string; streamlabs: Prisma.JsonValue | null }>>`
+      SELECT p."id", o."theme"->'streamlabs' AS "streamlabs"
+      FROM "DonationPage" p
+      LEFT JOIN "OverlaySetting" o ON o."userId" = p."userId"
+      WHERE p."slug" = ${slug}
+      LIMIT 1
+    `;
+    const page = rowsForPage[0];
     if (!page) throw new NotFoundException("Donation page not found");
     const cutoff = this.rankCutoff(period);
-    const streamlabsRank = await this.streamlabsTopTips(page.user.overlay?.theme, period).catch(() => []);
+    const streamlabsRank = await this.streamlabsTopTips({ streamlabs: page.streamlabs }, period).catch(() => []);
     if (streamlabsRank.length) return streamlabsRank;
     const rows = await this.prisma.donation.groupBy({
       by: ["donorName", "anonymous"],
