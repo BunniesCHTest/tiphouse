@@ -367,8 +367,9 @@ export default function OverlayPage({ params }: { params: Promise<{ key: string 
     };
     window.addEventListener("storage", onStorage);
     window.addEventListener("focus", loadSettings);
-    // Also refresh when Streamlabs handles the alert without a native socket event.
-    const goalPoll = widget === "goal" ? window.setInterval(loadSettings, 20000) : undefined;
+    // Native paid-donation events still refresh immediately. Poll once per minute
+    // as a fallback for Streamlabs events and remote goal-setting edits.
+    const goalPoll = widget === "goal" ? window.setInterval(loadSettings, 60000) : undefined;
     return () => {
       if (goalPoll !== undefined) window.clearInterval(goalPoll);
       goalRequestRef.current++;
@@ -383,7 +384,13 @@ export default function OverlayPage({ params }: { params: Promise<{ key: string 
   useEffect(() => {
     const socket = io(`${process.env.NEXT_PUBLIC_SOCKET_URL ?? "http://127.0.0.1:4000"}/overlay`);
     socket.emit("join_overlay", { streamerKey: key });
-    socket.on("connect", () => socket.emit("join_overlay", { streamerKey: key }));
+    let connectedOnce = false;
+    socket.on("connect", () => {
+      socket.emit("join_overlay", { streamerKey: key });
+      // Reconcile missed donations after a disconnected OBS source reconnects.
+      if (widget === "goal" && connectedOnce) void loadSettings();
+      connectedOnce = true;
+    });
     socket.on("new_donation", async (payload: AlertPayload) => {
       if (widget === "goal") { if (!payload.testMode) await loadSettings(); return; }
       if (payload.settings) {
